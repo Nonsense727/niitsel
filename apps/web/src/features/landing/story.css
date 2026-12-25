@@ -1,0 +1,209 @@
+/*
+ * The landing story. Every rule outside the last block draws the finished picture. The last block
+ * replays the way to it while the visitor scrolls, on large screens that support scroll timelines.
+ */
+.story {
+  display: grid;
+  gap: 2.5rem;
+  padding-block: 4rem;
+}
+.story-stage {
+  display: grid;
+  gap: 0.875rem;
+  width: 100%;
+  max-width: 30rem;
+}
+.story-steps {
+  display: grid;
+  gap: 1.75rem;
+}
+.story-stage [data-part="document"] {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  overflow: hidden;
+}
+/*
+ * Two empty places wait for the stance and for the line. The white card that covers a place is a
+ * layer of its own, so it can appear without fading the sentence that travels over it.
+ */
+.story-stage :is([data-part="stance"], [data-part="gap"]) {
+  position: relative;
+  border: 1px dashed var(--color-brand-line);
+  border-radius: var(--radius-card);
+}
+.story-stage :is([data-part="stance"], [data-part="gap"])::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: var(--radius-card);
+  background: var(--color-white);
+  box-shadow: var(--shadow-card);
+}
+.story-stage :is([data-part="stance"], [data-part="gap"]) > * {
+  position: relative;
+}
+.story-stage [data-part="stance"] {
+  display: grid;
+  gap: 0.375rem;
+  align-content: start;
+  padding: calc(1.5rem - 1px); /* together with the border as wide as in the document */
+}
+.story-quote {
+  font-weight: 600;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+.story-quote span {
+  padding-block: 0.125rem;
+  background: linear-gradient(var(--color-mark), var(--color-mark)) 0 0 / 100% 100% no-repeat;
+}
+
+@media (min-width: 64rem) and (min-height: 39rem) {
+  .story {
+    --stage: 32rem;
+    --space: calc((100svh - 4rem - var(--stage)) / 2);
+    /* From the sentence in the document to the same sentence in the card. */
+    --travel: 8.4375rem;
+    grid-template: "head stage" auto "steps stage" auto / minmax(0, 1fr) 30rem;
+    column-gap: 6rem;
+    row-gap: 0;
+    padding-block: 0;
+    view-timeline: --story block;
+  }
+  .story-head {
+    grid-area: head;
+    display: grid;
+    align-content: end;
+    min-height: 46svh;
+    padding-top: 6rem;
+  }
+  .story-steps {
+    grid-area: steps;
+    gap: 0;
+  }
+  .story-steps li {
+    display: grid;
+    align-content: center;
+    min-height: 74svh;
+  }
+  .story-steps li:first-child {
+    align-content: start;
+    min-height: 54svh;
+    padding-top: 3rem;
+  }
+  .story-steps li:last-child {
+    min-height: 100svh;
+  }
+  .story-stage {
+    grid-area: stage;
+    position: sticky;
+    top: calc(4rem + var(--space));
+    align-self: start;
+    grid-template-rows: 11.75rem 9.5rem 9rem;
+    margin-block: calc(4rem + var(--space)) var(--space);
+  }
+}
+
+@media (min-width: 64rem) and (min-height: 39rem) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* :where() keeps this rule weaker than the ones that name an animation below. */
+    .story-stage :where([data-part], [data-part="marked"] span),
+    .story-stage :is([data-part="stance"], [data-part="gap"])::before {
+      /* No shorthand: Lightning CSS turns `animation: 1ms linear both` into `none`. */
+      animation-duration: 1ms;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: --story;
+    }
+    /* 1. The sentence is marked. */
+    .story-stage [data-part="marked"] span {
+      animation-name: story-mark;
+      animation-range: contain 2% contain 14%;
+    }
+    /* 2. It leaves the document and becomes a stance with its source. */
+    .story-stage [data-part="stance"]::before {
+      animation-name: story-appear;
+      animation-range: contain 22% contain 32%;
+    }
+    .story-stage [data-part="carried"] {
+      animation-name: story-carry;
+      animation-timing-function: ease-in-out;
+      animation-range: contain 20% contain 34%;
+    }
+    .story-stage [data-part="source"] {
+      animation-name: story-appear;
+      animation-range: contain 33% contain 39%;
+    }
+    /* 3. A person approves it. */
+    .story-stage [data-part="approved"] {
+      animation-name: story-pop;
+      animation-range: contain 54% contain 62%;
+      transform-origin: 0 50%;
+    }
+    /* 4. It lands on the line and is compared with the visitor's answer. */
+    .story-stage [data-part="gap"]::before,
+    .story-stage [data-part="scale"] {
+      animation-name: story-appear;
+      animation-range: contain 74% contain 80%;
+    }
+    .story-stage [data-part="candidate"] {
+      animation-name: story-drop;
+      animation-range: contain 77% contain 87%;
+    }
+    .story-stage [data-part="you"] {
+      animation-name: story-pop;
+      animation-range: contain 85% contain 91%;
+      transform-origin: 0 0;
+    }
+    .story-stage [data-part="line"] {
+      animation-name: story-grow;
+      animation-range: contain 90% contain 96%;
+    }
+    .story-stage [data-part="agreement"] {
+      animation-name: story-appear;
+      animation-range: contain 94% contain 99%;
+    }
+  }
+}
+
+@keyframes story-mark {
+  from {
+    background-size: 0 100%;
+  }
+}
+@keyframes story-appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes story-carry {
+  0% {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--travel)));
+  }
+  2% {
+    opacity: 1;
+    transform: translateY(calc(-1 * var(--travel)));
+  }
+}
+@keyframes story-pop {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+@keyframes story-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-7rem);
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@keyframes story-grow {
+  from {
+    scale: 0 1;
+  }
+}

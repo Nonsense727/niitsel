@@ -41,10 +41,14 @@ export function WorkedExample() {
               </th>
               <Cell value={you === null ? null : signed(you)} missing={text.skipped} />
               <Cell value={them === null ? null : signed(them)} missing={text.unknown} />
-              <Cell
-                value={you === null || them === null ? null : `${Math.abs(you - them)}`}
-                missing={text.notCounted}
-              />
+              {you === null || them === null ? (
+                <td className="text-right text-muted-ink">
+                  <span aria-hidden="true">–</span>
+                  <span className="sr-only">{text.notCounted}</span>
+                </td>
+              ) : (
+                <Cell value={`${Math.abs(you - them)}`} missing="" />
+              )}
             </tr>
           ))}
         </tbody>

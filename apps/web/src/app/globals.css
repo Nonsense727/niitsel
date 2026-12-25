@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../features/landing/story.css" layer(components);
 @custom-variant dark (&:is(.dark *));
 
 @theme {
@@ -190,6 +191,12 @@
   }
 }
 
+.hero {
+  background:
+    radial-gradient(60rem 32rem at 78% -8rem, var(--color-brand-soft), transparent 70%),
+    linear-gradient(#fcfbfe, #fff 70%);
+}
+
 /* Radio buttons: the ring is the input itself, the whole cell is the target. */
 @layer components {
   .scale-input {
@@ -226,6 +233,42 @@
   }
   .scale-option :focus-visible {
     outline: none;
+  }
+
+  /* The answers of a question sit on one line, like the points in the story and the result. */
+  .scale .scale-option {
+    isolation: isolate;
+  }
+  .scale .scale-option::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: -0.25rem;
+    bottom: -0.25rem;
+    left: calc(1.5rem - 1px);
+    width: 2px;
+    background: color-mix(in srgb, var(--color-control) 45%, transparent);
+  }
+  .scale .scale-option:first-child::before {
+    top: 50%;
+  }
+  .scale .scale-option:last-child::before {
+    bottom: 50%;
+  }
+  @container (min-width: 26rem) {
+    .scale .scale-option::before {
+      inset: calc(1.75rem - 1px) 0 auto;
+      width: auto;
+      height: 2px;
+    }
+    .scale .scale-option:first-child::before {
+      top: calc(1.75rem - 1px);
+      left: 50%;
+    }
+    .scale .scale-option:last-child::before {
+      right: 50%;
+      bottom: auto;
+    }
   }
 }
 

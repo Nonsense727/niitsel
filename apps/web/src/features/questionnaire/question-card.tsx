@@ -60,7 +60,7 @@ export function QuestionCard(props: Props) {
         ref={fieldset}
         tabIndex={-1}
         aria-describedby={missing ? `${id}-reminder` : undefined}
-        className="animate-question-in outline-none"
+        className={takesFocus ? "animate-question-in outline-none" : "outline-none"}
       >
         <legend className="contents">
           <span className="mt-5 block text-sm text-muted-ink">{topicName(question.topic)}</span>
