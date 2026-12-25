@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.png binary
+*.webp binary
+*.woff2 binary
+apps/api/uv.lock linguist-generated=true
+apps/api/openapi.json linguist-generated=true
+apps/web/pnpm-lock.yaml linguist-generated=true
+apps/web/src/lib/api/gen/** linguist-generated=true
+apps/web/src/content/*.gen.json linguist-generated=true
+.claude/skills/** linguist-vendored=true

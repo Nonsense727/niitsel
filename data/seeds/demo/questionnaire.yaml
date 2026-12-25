@@ -1,0 +1,65 @@
+# Fictional demo data. The statements are drafts: the owner approves the wording.
+# `agreeing_means` is never shown. A test uses it to check that agreeing does not
+# always favour the same side within a topic.
+version: 1
+
+topics:
+  - code: economy
+    name: Эдийн засаг, татвар
+  - code: social
+    name: Боловсрол, эрүүл мэнд, нийгмийн хамгаалал
+  - code: environment
+    name: Байгаль орчин, эрчим хүч, уул уурхай
+  - code: governance
+    name: Төрийн засаглал
+
+# Shown in this order. The first three appear on the landing page, each from another topic.
+questions:
+  - code: university-funding
+    topic: social
+    text: Төрийн өмчийн их, дээд сургуулийн сургалтын төлбөрийг улсын төсвөөс бүрэн санхүүжүүлэх ёстой.
+    agreeing_means: more_state
+  - code: income-tax
+    topic: economy
+    text: Өндөр орлоготой иргэн орлогоосоо илүү өндөр хувиар татвар төлөх ёстой.
+    agreeing_means: more_state
+  - code: mining-consent
+    topic: environment
+    text: Уул уурхайн шинэ төсөл эхлүүлэхэд орон нутгийн иргэдийн олонхын зөвшөөрлийг заавал авдаг байх ёстой.
+    agreeing_means: more_limits
+  - code: elect-governors
+    topic: governance
+    text: Аймаг, дүүргийн Засаг даргыг иргэд шууд сонгодог байх ёстой.
+    agreeing_means: change
+  - code: hospital-services
+    topic: social
+    text: Улсын эмнэлэг шинжилгээ, оношилгооны үйлчилгээгээ хувийн хэвшлээр гүйцэтгүүлэх ёстой.
+    agreeing_means: less_state
+  - code: food-price-cap
+    topic: economy
+    text: Төр гол нэрийн хүнсний бүтээгдэхүүний дээд үнийг тогтоох ёстой.
+    agreeing_means: more_state
+  - code: coal-plant
+    topic: environment
+    text: Монгол Улс нүүрсээр ажилладаг шинэ цахилгаан станц барих ёстой.
+    agreeing_means: fewer_limits
+  - code: dual-mandate
+    topic: governance
+    text: УИХ-ын гишүүн Засгийн газрын гишүүний албан тушаалыг давхар эрхэлж болдог байх ёстой.
+    agreeing_means: keep
+  - code: child-benefit
+    topic: social
+    text: Хүүхдийн мөнгийг зөвхөн орлого багатай өрхөд олгох ёстой.
+    agreeing_means: less_state
+  - code: company-shares
+    topic: economy
+    text: Төрийн өмчит томоохон компаниудын хувьцааг хувийн хөрөнгө оруулагчдад худалдах ёстой.
+    agreeing_means: less_state
+  - code: livestock-tax
+    topic: environment
+    text: Олон малтай өрх бэлчээр ашигласныхаа төлөө илүү татвар төлөх ёстой.
+    agreeing_means: more_limits
+  - code: district-seats
+    topic: governance
+    text: УИХ-ын бүх гишүүнийг тойргоос сонгох ёстой.
+    agreeing_means: change

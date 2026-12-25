@@ -1,0 +1,136 @@
+@import "tailwindcss";
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --color-*: initial; /* no default palette: no red, no green, no party colours */
+  --color-white: #fff;
+  --color-black: #000;
+  --color-transparent: transparent;
+  --color-ink: #1f1b2d;
+  --color-muted-ink: #5f5c73;
+  --color-brand: #5b3cc4;
+  --color-brand-strong: #4a2fa6;
+  --color-brand-soft: #efebfc;
+  --color-brand-line: #c9bdf2;
+  --color-mark: #e2d9fa;
+  --color-surface: #f7f6fb;
+  --color-line: #e4e2ec;
+  --color-control: #7e7a93;
+  --color-notice: #8a6100;
+
+  --text-display: clamp(2.125rem, 1.45rem + 2.8vw, 3.25rem);
+  --text-display--line-height: 1.12;
+  --text-display--letter-spacing: -0.02em;
+  --text-display--font-weight: 750;
+  --text-title: clamp(1.625rem, 1.25rem + 1.55vw, 2.375rem);
+  --text-title--line-height: 1.2;
+  --text-title--letter-spacing: -0.016em;
+  --text-title--font-weight: 700;
+  --text-heading: clamp(1.1875rem, 1.1rem + 0.4vw, 1.375rem);
+  --text-heading--line-height: 1.35;
+  --text-heading--letter-spacing: -0.008em;
+  --text-heading--font-weight: 700;
+  --text-lead: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
+  --text-lead--line-height: 1.6;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.65;
+  --text-micro: 0.8125rem;
+  --text-micro--line-height: 1.3;
+
+  --container-page: 72rem;
+  --container-result: 60rem;
+  --container-reading: 42rem;
+
+  --radius-tag: 0.375rem;
+  --radius-control: 0.625rem;
+  --radius-card: 0.75rem;
+  --radius-panel: 1rem;
+
+  --shadow-card: 0 0 0 1px rgb(31 27 45 / 0.07), 0 1px 2px rgb(31 27 45 / 0.05);
+  --shadow-hero:
+    0 0 0 1px rgb(31 27 45 / 0.07), 0 2px 4px rgb(31 27 45 / 0.04),
+    0 16px 32px -12px rgb(74 47 166 / 0.14);
+
+  --ease-calm: cubic-bezier(0.25, 1, 0.5, 1);
+  --animate-question-in: question-in 180ms var(--ease-calm) both;
+  @keyframes question-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
+
+/* shadcn names mapped to our tokens */
+@theme inline {
+  --font-display: var(--font-manrope), system-ui, sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+:root {
+  color-scheme: only light;
+  --radius: 0.625rem;
+  --background: #fff;
+  --foreground: #1f1b2d;
+  --card: #fff;
+  --primary: #5b3cc4;
+  --primary-foreground: #fff;
+  --secondary: #f7f6fb;
+  --muted: #f7f6fb;
+  --muted-foreground: #5f5c73;
+  --accent: #efebfc;
+  --destructive: #8a6100; /* no red in this product */
+  --border: #e4e2ec;
+  --input: #7e7a93;
+  --ring: #5b3cc4;
+}
+
+@utility page {
+  width: min(100% - 2.5rem, var(--container-page));
+  margin-inline: auto;
+}
+
+@layer base {
+  body {
+    @apply bg-background text-foreground font-sans text-body;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

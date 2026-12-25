@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "disableSkillShellExecution": true,
+  "env": { "NEXT_TELEMETRY_DISABLED": "1" },
+  "permissions": {
+    "allow": [
+      "Bash(make up)", "Bash(make down)", "Bash(make migrate)", "Bash(make seed)", "Bash(make db-reset)",
+      "Bash(make gen)", "Bash(make fmt)", "Bash(make lint)", "Bash(make typecheck)", "Bash(make test)",
+      "Bash(make check)", "Bash(make build)", "Bash(make e2e)",
+      "Bash(uv run --directory apps/api pytest *)",
+      "Bash(pnpm -C apps/web test *)",
+      "Bash(pnpm -C apps/web exec shadcn info *)",
+      "Bash(pnpm -C apps/web exec shadcn docs *)",
+      "Bash(pnpm -C apps/web exec shadcn search *)",
+      "Bash(git add *)", "Bash(git commit *)", "Bash(git switch *)",
+      "Bash(gh pr view *)", "Bash(gh pr checks *)", "Bash(gh run view *)", "Bash(gh run list *)",
+      "WebFetch(domain:nextjs.org)", "WebFetch(domain:ui.shadcn.com)",
+      "WebFetch(domain:fastapi.tiangolo.com)", "WebFetch(domain:docs.sqlalchemy.org)"
+    ],
+    "ask": [
+      "Bash(git push *)", "Bash(git reset --hard *)", "Bash(git clean *)",
+      "Bash(gh pr create *)", "Bash(gh pr merge *)", "Bash(gh repo *)", "Bash(gh secret *)", "Bash(gh api *)",
+      "Bash(pnpm add *)", "Bash(pnpm * add *)", "Bash(uv add *)", "Bash(uv * add *)",
+      "Bash(npx *)", "Bash(pnpm dlx *)", "Bash(pnpm * dlx *)", "Bash(uvx *)",
+      "Bash(vercel *)", "Bash(make migrate-prod)"
+    ],
+    "deny": [
+      "Read(.env)", "Read(.env.*)", "Read(!.env.example)",
+      "Read(*.pem)", "Read(*.key)", "Read(~/.ssh/**)",
+      "Edit(/apps/api/uv.lock)", "Edit(/apps/web/pnpm-lock.yaml)",
+      "Edit(/apps/api/openapi.json)", "Edit(/apps/web/src/lib/api/gen/**)", "Edit(/apps/web/src/content/*.gen.json)",
+      "Bash(npx skills *)", "Bash(npx * skills *)", "Bash(pnpm dlx skills *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard.mjs"],
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/format.mjs"],
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

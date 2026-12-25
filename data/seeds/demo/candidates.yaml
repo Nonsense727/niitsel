@@ -1,0 +1,154 @@
+# Fictional demo data. No real person, party or site: names are letters, links are on example.org.
+# Values follow the worked examples in docs/methodology.md.
+parties:
+  - code: party-1
+    name: Жишээ нам 1
+  - code: party-2
+    name: Жишээ нам 2
+  - code: party-3
+    name: Жишээ нам 3
+  - code: party-4
+    name: Жишээ нам 4
+
+sources:
+  - code: demo-programmes
+    name: Жишээ мөрийн хөтөлбөрийн сан
+    kind: programme
+    base_url: https://example.org/niitsel-demo/programmes
+  - code: demo-interviews
+    name: Жишээ ярилцлагын сан
+    kind: interview
+    base_url: https://example.org/niitsel-demo/interviews
+
+candidates:
+  - code: candidate-a
+    name: Нэр дэвшигч А
+    party: party-1
+    documents:
+      programme:
+        source: demo-programmes
+        title: Мөрийн хөтөлбөр
+        published_on: 2026-11-20
+      interview:
+        source: demo-interviews
+        title: Ярилцлага
+        published_on: 2026-12-05
+    stances: # question: [value, document]
+      income-tax: [2, interview]
+      company-shares: [-1, programme]
+      food-price-cap: [1, programme]
+      child-benefit: [-2, interview]
+      university-funding: [2, programme]
+      hospital-services: [-1, programme]
+      mining-consent: [1, interview]
+      coal-plant: [-1, programme]
+      livestock-tax: [1, programme]
+      elect-governors: [1, interview]
+      dual-mandate: [-1, programme]
+      district-seats: [1, programme]
+  - code: candidate-b
+    name: Нэр дэвшигч Б
+    party: party-2
+    documents:
+      programme:
+        source: demo-programmes
+        title: Мөрийн хөтөлбөр
+        published_on: 2026-11-20
+      interview:
+        source: demo-interviews
+        title: Ярилцлага
+        published_on: 2026-12-05
+    stances: # question: [value, document]
+      income-tax: [-2, interview]
+      company-shares: [2, programme]
+      food-price-cap: [-2, programme]
+      child-benefit: [1, interview]
+      university-funding: [-1, programme]
+      hospital-services: [2, programme]
+      mining-consent: [-1, interview]
+      coal-plant: [2, programme]
+      livestock-tax: [-2, programme]
+      elect-governors: [1, interview]
+      dual-mandate: [1, programme]
+      district-seats: [0, programme]
+  - code: candidate-c
+    name: Нэр дэвшигч В
+    party: party-3
+    documents:
+      programme:
+        source: demo-programmes
+        title: Мөрийн хөтөлбөр
+        published_on: 2026-11-20
+      interview:
+        source: demo-interviews
+        title: Ярилцлага
+        published_on: 2026-12-05
+    stances: # question: [value, document]
+      income-tax: [0, interview]
+      company-shares: [1, programme]
+      food-price-cap: [0, programme]
+      child-benefit: [1, interview]
+      university-funding: [0, programme]
+      hospital-services: [1, programme]
+      mining-consent: [1, interview]
+      coal-plant: [0, programme]
+      livestock-tax: [0, programme]
+      elect-governors: [0, interview]
+      dual-mandate: [0, programme]
+      district-seats: [1, programme]
+  - code: candidate-d
+    name: Нэр дэвшигч Г
+    party: party-4
+    documents:
+      programme:
+        source: demo-programmes
+        title: Мөрийн хөтөлбөр
+        published_on: 2026-11-20
+      interview:
+        source: demo-interviews
+        title: Ярилцлага
+        published_on: 2026-12-05
+    stances: # question: [value, document]
+      income-tax: [1, interview]
+      company-shares: [0, programme]
+      food-price-cap: [2, programme]
+      child-benefit: [-1, interview]
+      university-funding: [1, programme]
+      hospital-services: [0, programme]
+      elect-governors: [2, interview]
+      dual-mandate: [-2, programme]
+      district-seats: [1, programme]
+  - code: candidate-e
+    name: Нэр дэвшигч Д
+    party: party-2
+    documents:
+      programme:
+        source: demo-programmes
+        title: Мөрийн хөтөлбөр
+        published_on: 2026-11-20
+      interview:
+        source: demo-interviews
+        title: Ярилцлага
+        published_on: 2026-12-05
+    stances: # question: [value, document]
+      income-tax: [-1, interview]
+      food-price-cap: [1, programme]
+      child-benefit: [2, interview]
+      coal-plant: [1, programme]
+      district-seats: [-1, programme]
+  - code: candidate-f
+    name: Нэр дэвшигч Е
+    party: null
+    documents:
+      programme:
+        source: demo-programmes
+        title: Мөрийн хөтөлбөр
+        published_on: 2026-11-20
+      interview:
+        source: demo-interviews
+        title: Ярилцлага
+        published_on: 2026-12-05
+    stances: # question: [value, document]
+      company-shares: [2, programme]
+      mining-consent: [2, interview]
+      elect-governors: [-1, interview]
