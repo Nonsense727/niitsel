@@ -6,4 +6,22 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './answer';
+export * from './answerValue';
+export * from './candidateResult';
+export * from './code';
+export * from './errorBody';
+export * from './errorField';
+export * from './evidence';
 export * from './health';
+export * from './importance';
+export * from './knownStance';
+export * from './matchRequest';
+export * from './matchRequestImportance';
+export * from './matchResponse';
+export * from './matchResponseStatus';
+export * from './question';
+export * from './questionnaire';
+export * from './questionResult';
+export * from './topic';
+export * from './topicResult';

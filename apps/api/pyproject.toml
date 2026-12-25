@@ -45,7 +45,7 @@ target-version = "py314"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
-select = ["A", "ARG", "B", "C4", "DTZ", "E", "F", "I", "N", "PIE", "PT", "RET", "RUF", "S", "SIM", "T20", "TC", "UP", "W"]
+select = ["A", "ARG", "B", "C4", "DTZ", "E", "F", "I", "N", "PIE", "PT", "RET", "RUF", "S", "SIM", "T20", "UP", "W"]
 ignore = [
   "RUF001", # Mongolian Cyrillic letters look like Latin ones
   "RUF002",
@@ -56,9 +56,6 @@ ignore = [
 "tests/**" = ["S101"]
 "alembic/versions/**" = ["N999"]
 
-[tool.ruff.lint.flake8-type-checking]
-runtime-evaluated-base-classes = ["pydantic.BaseModel", "sqlalchemy.orm.DeclarativeBase", "niitsel.db.base.Base"]
-
 [tool.ty.environment]
 python-version = "3.14"
 
@@ -67,13 +64,19 @@ include = ["src", "tests", "index.py"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = [".", "tests"]
 addopts = "-ra --strict-markers"
 filterwarnings = ["error"]
 
 [tool.importlinter]
 root_package = "niitsel"
 include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "The match calculator is pure"
+type = "forbidden"
+source_modules = ["niitsel.modules.matching.calculator"]
+forbidden_modules = ["fastapi", "sqlalchemy", "pydantic", "logging", "niitsel.db", "niitsel.core"]
 
 [[tool.importlinter.contracts]]
 name = "Modules do not reach into each other"

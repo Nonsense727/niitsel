@@ -7,6 +7,8 @@ from pydantic import BaseModel
 
 from niitsel import __version__
 from niitsel.core.errors import install_error_handlers
+from niitsel.modules.matching.router import router as matching
+from niitsel.modules.questionnaire.router import router as questionnaire
 
 app = FastAPI(
     title="niitsel API",
@@ -17,6 +19,8 @@ app = FastAPI(
     openapi_url="/api/openapi.json",
 )
 install_error_handlers(app)
+app.include_router(questionnaire)
+app.include_router(matching)
 
 
 class Health(BaseModel):

@@ -4,14 +4,10 @@ The web app maps `code` to Mongolian text. A response never repeats what the vis
 an answer is a political opinion and must not reach a log through an error message.
 """
 
-from typing import TYPE_CHECKING
-
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-
-if TYPE_CHECKING:
-    from fastapi import FastAPI, Request
 
 
 class ErrorField(BaseModel):

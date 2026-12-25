@@ -8,6 +8,7 @@ UV  := uv run --directory $(API) --frozen
 WEBX := cd $(WEB) && pnpm
 
 # PostgreSQL 18 runs natively from a data directory inside the repository, on its own port.
+# macOS refuses to start it without a valid LC_ALL.
 PGPORT ?= 5433
 PGBIN  ?= $(firstword $(wildcard /opt/homebrew/opt/postgresql@18/bin /usr/local/opt/postgresql@18/bin /usr/lib/postgresql/18/bin))
 PGDATA := $(CURDIR)/.local/pg18
@@ -39,7 +40,7 @@ setup: doctor ## prepare a fresh clone: dependencies, database, demo data, git h
 
 up: ## start PostgreSQL 18 on port 5433
 	@test -d "$(PGDATA)" || "$(PGBIN)/initdb" -D "$(PGDATA)" -U niitsel --auth=trust -E UTF8 --locale=C --locale-provider=builtin --builtin-locale=C.UTF-8 >/dev/null
-	@"$(PGBIN)/pg_ctl" -D "$(PGDATA)" status >/dev/null || "$(PGBIN)/pg_ctl" -D "$(PGDATA)" -w -l "$(PGDATA)/server.log" -o "$(PGOPTS)" start >/dev/null
+	@"$(PGBIN)/pg_ctl" -D "$(PGDATA)" status >/dev/null || LC_ALL=C "$(PGBIN)/pg_ctl" -D "$(PGDATA)" -w -l "$(PGDATA)/server.log" -o "$(PGOPTS)" start >/dev/null
 	@$(PSQL) -d postgres -tAc "select 1 from pg_database where datname='niitsel'" | grep -q 1 || "$(PGBIN)/createdb" -h 127.0.0.1 -p $(PGPORT) -U niitsel niitsel
 	@echo "PostgreSQL is ready on 127.0.0.1:$(PGPORT)"
 

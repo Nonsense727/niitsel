@@ -6,6 +6,100 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/v1/questionnaire": {
+      "get": {
+        "tags": [
+          "questionnaire"
+        ],
+        "summary": "Questionnaire",
+        "description": "The published questions. The web app ships the same content as a static file.",
+        "operationId": "questionnaire",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Questionnaire"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/match": {
+      "post": {
+        "tags": [
+          "matching"
+        ],
+        "summary": "Match",
+        "description": "Compares the answers with every candidate. Keeps nothing.",
+        "operationId": "match",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/health": {
       "get": {
         "tags": [
@@ -31,6 +125,212 @@
   },
   "components": {
     "schemas": {
+      "Answer": {
+        "properties": {
+          "question": {
+            "$ref": "#/components/schemas/Code"
+          },
+          "value": {
+            "$ref": "#/components/schemas/AnswerValue"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question",
+          "value"
+        ],
+        "title": "Answer"
+      },
+      "AnswerValue": {
+        "type": "integer",
+        "enum": [
+          -2,
+          -1,
+          0,
+          1,
+          2
+        ]
+      },
+      "CandidateResult": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "party": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent",
+            "description": "Rounded for display. Null: not enough information."
+          },
+          "compared": {
+            "type": "integer",
+            "title": "Compared",
+            "description": "Questions that both sides answered"
+          },
+          "few_compared": {
+            "type": "boolean",
+            "title": "Few Compared"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/TopicResult"
+            },
+            "type": "array",
+            "title": "Topics"
+          },
+          "closest_topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closest Topic"
+          },
+          "farthest_topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Farthest Topic"
+          },
+          "missing_important_topics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Important Topics"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionResult"
+            },
+            "type": "array",
+            "title": "Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "party",
+          "percent",
+          "compared",
+          "few_compared",
+          "topics",
+          "closest_topic",
+          "farthest_topic",
+          "missing_important_topics",
+          "questions"
+        ],
+        "title": "CandidateResult"
+      },
+      "Code": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]{1,64}$"
+      },
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/ErrorField"
+            },
+            "type": "array",
+            "title": "Fields",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorBody"
+      },
+      "ErrorField": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "problem": {
+            "type": "string",
+            "title": "Problem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "problem"
+        ],
+        "title": "ErrorField"
+      },
+      "Evidence": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "published_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Published On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "source",
+          "url",
+          "published_on"
+        ],
+        "title": "Evidence"
+      },
       "Health": {
         "properties": {
           "status": {
@@ -53,6 +353,252 @@
           "python"
         ],
         "title": "Health"
+      },
+      "Importance": {
+        "type": "string",
+        "enum": [
+          "low",
+          "normal",
+          "high"
+        ],
+        "title": "Importance"
+      },
+      "KnownStance": {
+        "properties": {
+          "value": {
+            "$ref": "#/components/schemas/AnswerValue"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          },
+          "stated_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Stated On"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "quote",
+          "stated_on",
+          "evidence"
+        ],
+        "title": "KnownStance"
+      },
+      "MatchRequest": {
+        "properties": {
+          "questionnaire_version": {
+            "type": "integer",
+            "title": "Questionnaire Version"
+          },
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/Answer"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Answers",
+            "description": "Leave a skipped question out. Zero is an answer: neutral."
+          },
+          "importance": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Importance"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/Code"
+            },
+            "type": "object",
+            "maxProperties": 30,
+            "title": "Importance",
+            "description": "Topic code to importance. Normal when missing.",
+            "default": {}
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "questionnaire_version",
+          "answers"
+        ],
+        "title": "MatchRequest"
+      },
+      "MatchResponse": {
+        "properties": {
+          "questionnaire_version": {
+            "type": "integer",
+            "title": "Questionnaire Version"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "insufficient_answers"
+            ],
+            "title": "Status"
+          },
+          "questions": {
+            "type": "integer",
+            "title": "Questions"
+          },
+          "answered": {
+            "type": "integer",
+            "title": "Answered"
+          },
+          "required": {
+            "type": "integer",
+            "title": "Required"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateResult"
+            },
+            "type": "array",
+            "title": "Candidates",
+            "description": "Closest first, equal ones by name, those without a percentage last."
+          }
+        },
+        "type": "object",
+        "required": [
+          "questionnaire_version",
+          "status",
+          "questions",
+          "answered",
+          "required",
+          "candidates"
+        ],
+        "title": "MatchResponse"
+      },
+      "Question": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "topic": {
+            "type": "string",
+            "title": "Topic",
+            "description": "Code of the topic"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "One statement to agree or disagree with"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "topic",
+          "text"
+        ],
+        "title": "Question"
+      },
+      "QuestionResult": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "stance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KnownStance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "stance"
+        ],
+        "title": "QuestionResult"
+      },
+      "Questionnaire": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/Topic"
+            },
+            "type": "array",
+            "title": "Topics"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/Question"
+            },
+            "type": "array",
+            "title": "Questions",
+            "description": "In the order they are asked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "topics",
+          "questions"
+        ],
+        "title": "Questionnaire"
+      },
+      "Topic": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "Topic"
+      },
+      "TopicResult": {
+        "properties": {
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "compared": {
+            "type": "integer",
+            "title": "Compared"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic",
+          "compared",
+          "percent"
+        ],
+        "title": "TopicResult"
       }
     }
   }
