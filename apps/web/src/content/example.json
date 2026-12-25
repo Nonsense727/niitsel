@@ -1,0 +1,12 @@
+{
+  "candidate": "candidate-e",
+  "topic": "economy",
+  "rows": [
+    { "question": "income-tax", "you": -2, "them": -1 },
+    { "question": "food-price-cap", "you": 1, "them": 1 },
+    { "question": "coal-plant", "you": -1, "them": 1 },
+    { "question": "university-funding", "you": 1, "them": null },
+    { "question": "child-benefit", "you": null, "them": 2 }
+  ],
+  "totals": { "low": "69", "normal": "75", "high": "80" }
+}

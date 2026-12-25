@@ -126,7 +126,133 @@
     outline-offset: 2px;
   }
 }
+@layer components {
+  .text-link {
+    color: var(--color-brand);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+  .text-link:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  /* A <summary> with a chevron that points down when closed and up when open. */
+  .disclosure {
+    display: flex;
+    min-height: 3rem;
+    cursor: pointer;
+    align-items: center;
+    gap: 1rem;
+    list-style: none;
+  }
+  .disclosure::-webkit-details-marker {
+    display: none;
+  }
+  .disclosure::after {
+    content: "";
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-top: -0.25rem;
+    border: solid var(--color-control);
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+    transition: rotate 120ms var(--ease-calm);
+  }
+  [open] > .disclosure::after {
+    margin-top: 0.25rem;
+    rotate: 225deg;
+  }
+}
+
+/* The header is separated from the page by a hairline once the page has moved. */
+.site-header::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: var(--color-line);
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .site-header::after {
+      animation: hairline linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 4rem;
+    }
+  }
+}
+@keyframes hairline {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Radio buttons: the ring is the input itself, the whole cell is the target. */
+@layer components {
+  .scale-input {
+    appearance: none;
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 2px solid var(--color-control);
+    border-radius: 50%;
+    background: var(--color-white);
+    transition:
+      border-width 120ms var(--ease-calm),
+      border-color 120ms;
+  }
+  .scale-input::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .scale-input:checked {
+    border-color: var(--color-brand);
+    border-width: 7px;
+  }
+  .scale-option:hover {
+    background: var(--color-surface);
+  }
+  .scale-option:has(:checked) {
+    background: var(--color-brand-soft);
+    font-weight: 600;
+  }
+  .scale-option:has(:focus-visible) {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .scale-option :focus-visible {
+    outline: none;
+  }
+}
+
+/* The worked example shows the total of the chosen level without JavaScript. */
+.example output {
+  display: none;
+}
+.example:has([value="low"]:checked) [data-level="low"],
+.example:has([value="normal"]:checked) [data-level="normal"],
+.example:has([value="high"]:checked) [data-level="high"] {
+  display: block;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(.morph) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+}
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
   *,
   ::before,
   ::after {

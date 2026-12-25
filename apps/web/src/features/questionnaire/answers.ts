@@ -1,0 +1,120 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import type { Importance } from "@/lib/api/gen/models";
+import { questionnaire } from "./content";
+
+/**
+ * The visitor's answers. They are political opinions, so they exist only in this browser tab:
+ * in memory and under one sessionStorage key, which the browser removes with the tab.
+ * They must never reach a URL, a cookie, localStorage or a log (docs/adr/0003).
+ */
+export const STORAGE_KEY = "niitsel.answers.v1";
+
+export const VALUES = [-2, -1, 0, 1, 2] as const;
+export type StanceValue = (typeof VALUES)[number];
+export type Answer = StanceValue | "skipped";
+export const LEVELS = ["low", "normal", "high"] as const satisfies readonly Importance[];
+
+export interface Answers {
+  readonly answers: Readonly<Record<string, Answer>>;
+  readonly importance: Readonly<Record<string, Importance>>;
+}
+
+const EMPTY: Answers = { answers: {}, importance: {} };
+
+let current: Answers = EMPTY;
+let loaded = false;
+const listeners = new Set<() => void>();
+
+function isRecordOf<T>(value: unknown, keys: Set<string>, allowed: readonly T[]) {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    Object.entries(value).every(([key, item]) => keys.has(key) && allowed.includes(item as T))
+  );
+}
+
+/** Accepts stored data only when it belongs to the current questions. */
+export function parse(stored: string | null): Answers {
+  if (!stored) return EMPTY;
+  try {
+    const data = JSON.parse(stored);
+    const questions = new Set(questionnaire.questions.map((question) => question.code));
+    const topics = new Set(questionnaire.topics.map((topic) => topic.code));
+    const valid =
+      data?.version === questionnaire.version &&
+      isRecordOf(data.answers, questions, [...VALUES, "skipped"]) &&
+      isRecordOf(data.importance, topics, LEVELS);
+    return valid ? { answers: data.answers, importance: data.importance } : EMPTY;
+  } catch {
+    return EMPTY;
+  }
+}
+
+function read(): Answers {
+  if (!loaded) {
+    loaded = true;
+    try {
+      current = parse(sessionStorage.getItem(STORAGE_KEY));
+    } catch {
+      // Storage can be switched off. The answers then live in memory only.
+    }
+  }
+  return current;
+}
+
+function write(next: Answers) {
+  loaded = true;
+  current = next;
+  try {
+    if (next === EMPTY) sessionStorage.removeItem(STORAGE_KEY);
+    else
+      sessionStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ version: questionnaire.version, ...next }),
+      );
+  } catch {
+    // See read().
+  }
+  for (const listener of listeners) listener();
+}
+
+export function setAnswer(question: string, answer: Answer) {
+  const { answers, importance } = read();
+  write({ importance, answers: { ...answers, [question]: answer } });
+}
+
+export function setImportance(topic: string, level: Importance) {
+  const { answers, importance } = read();
+  write({ answers, importance: { ...importance, [topic]: level } });
+}
+
+export function clearAnswers() {
+  write(EMPTY);
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** Empty on the server and during hydration, the stored answers right after. */
+export function useAnswers(): Answers {
+  return useSyncExternalStore(subscribe, read, () => EMPTY);
+}
+
+/** False until the browser has taken over, when the stored answers are still unknown. */
+export function useHydrated(): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
+}
+
+/** Position of the first question without an answer; the number of questions when none is left. */
+export function firstOpen(answers: Answers["answers"]): number {
+  const index = questionnaire.questions.findIndex((question) => !(question.code in answers));
+  return index === -1 ? questionnaire.questions.length : index;
+}
