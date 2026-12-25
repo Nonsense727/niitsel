@@ -30,23 +30,30 @@ export function FivePoint({
   const gap = you !== null && candidate !== null ? Math.abs(you - candidate) : 0;
   const same = you !== null && you === candidate;
   return (
-    <div aria-hidden="true" className={cn("five-point relative mx-3 h-20", className)}>
-      <div className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-control/45" />
-      {TICKS.map((left) => (
-        <div
-          key={left}
-          className="absolute top-1/2 size-2 -translate-1/2 rounded-full bg-white ring-2 ring-control/70"
-          style={{ left: `${left}%` }}
-        />
-      ))}
+    <div aria-hidden="true" className={cn("relative mx-3 h-20", className)}>
+      <div data-part="scale" className="absolute inset-0">
+        <div className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-control/45" />
+        {TICKS.map((left) => (
+          <div
+            key={left}
+            className="absolute top-1/2 size-2 -translate-1/2 rounded-full bg-white ring-2 ring-control/70"
+            style={{ left: `${left}%` }}
+          />
+        ))}
+      </div>
       {you !== null && candidate !== null && gap > 0 && (
         <div
-          className="gapline absolute top-1/2 h-1 -translate-y-1/2 bg-brand-line"
-          style={{ left: place(Math.min(you, candidate) as StanceValue), width: `${gap * 25}%` }}
+          data-part="line"
+          className="absolute top-1/2 h-1 -translate-y-1/2 bg-brand-line"
+          style={{
+            left: place(Math.min(you, candidate) as StanceValue),
+            width: `${gap * 25}%`,
+            transformOrigin: you > candidate ? "left" : "right",
+          }}
         />
       )}
       {candidate !== null && (
-        <div className="cand absolute top-1/2" style={{ left: place(candidate) }}>
+        <div data-part="candidate" className="absolute top-1/2" style={{ left: place(candidate) }}>
           <div className="size-5 -translate-1/2 rounded-full bg-brand" />
           {candidateLabel && (
             <span
@@ -62,22 +69,24 @@ export function FivePoint({
         </div>
       )}
       {you !== null && (
-        <div className="you absolute top-1/2" style={{ left: place(you) }}>
+        <div data-part="you" className="absolute top-1/2" style={{ left: place(you) }}>
           <div
             className={cn(
               "-translate-1/2 rounded-full ring-3 ring-ink",
               same ? "size-7" : "size-4 bg-white",
             )}
           />
-          <span
-            className={cn(
-              "absolute text-micro font-semibold whitespace-nowrap",
-              same ? "top-5" : "top-3.5",
-              anchor(you),
-            )}
-          >
-            {youLabel}
-          </span>
+          {youLabel && (
+            <span
+              className={cn(
+                "absolute text-micro font-semibold whitespace-nowrap",
+                same ? "top-5" : "top-3.5",
+                anchor(you),
+              )}
+            >
+              {youLabel}
+            </span>
+          )}
         </div>
       )}
     </div>

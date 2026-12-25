@@ -19,7 +19,7 @@ export default function PrivacyPage() {
         </section>
       ))}
       <p className="mt-4">
-        <a className="text-link" href={links.noTrace}>
+        <a className="text-link" href={links.noTraceTest}>
           {text.proof}
         </a>
       </p>

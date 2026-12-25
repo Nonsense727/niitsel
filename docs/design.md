@@ -4,7 +4,7 @@ The page must feel like a precise instrument: calm, readable, equal to everyone.
 
 ## One motif
 
-The **five-point line** is the only visual motif. The visitor answers on it, the story explains with it, the result is shown on it. No illustrations, icon grids, photos or party logos.
+The **five-point line** is the only visual motif. The visitor answers on it, the story explains with it, the result is shown on it. The candidate stands above the line as a filled point, the visitor below it as a ring. No illustrations, icon grids, photos or party logos.
 
 ## Colour
 
@@ -21,6 +21,9 @@ Manrope for headings, Inter for text. Both need the `latin-ext` (₮) and `cyril
 3. CSS only: scroll timelines and view transitions. No animation library.
 4. The still page is the finished picture. No support, reduced motion, print and phones all show it complete.
 5. Results never animate. Dots appearing one after another would look like a race.
+6. The question card on the landing page becomes the card of the questionnaire (one view transition, 320 ms). Nothing else moves between pages.
+
+The story lives in `src/features/landing/story.css`. The distance that the sentence travels (`--travel`) is measured, and `e2e/landing.spec.ts` fails when text or row heights change it.
 
 ## Result page
 
@@ -32,6 +35,8 @@ Gradient text and purple-blue hero gradients. Three identical icon cards. Everyt
 
 ## Budget
 
-First load at most 500 KB, landing media 0 KB, LCP at most 2.5 s on a mid-range phone. No third-party scripts, tags or fonts.
+First load at most 500 KB (`e2e/landing.spec.ts`), landing media 0 KB, LCP at most 2.5 s on a mid-range phone. No third-party scripts, tags or fonts.
+
+Measured on 2026-12-25 with an emulated phone, slow 4G and a four times slower processor: 332 KB (166 scripts, 136 fonts, 9 styles), LCP 0.8 s, no layout shift.
 
 The Figma prototype set the tokens and the page list. Where this file differs from it, this file wins: the prototype's result page ranked candidates like a leaderboard.
