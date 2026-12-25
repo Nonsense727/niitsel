@@ -1,6 +1,8 @@
 """The worked examples of docs/methodology.md, checked by hand."""
 
+import json
 from fractions import Fraction
+from pathlib import Path
 
 import pytest
 
@@ -29,6 +31,8 @@ ORDER = [
     "dual-mandate",
     "district-seats",
 ]
+
+WEB = Path(__file__).resolve().parents[3] / "web"
 
 demo = load_demo()
 TOPIC_OF = {question.code: question.topic for question in demo.questionnaire.questions}
@@ -103,19 +107,20 @@ def test_topic_scores_of_example_1() -> None:
     }
 
 
-def test_example_on_the_landing_page() -> None:
-    topic_of = {"e1": "edu", "e2": "edu", "n1": "env", "t1": "tax", "t2": "tax"}
-    given = {"e1": 2, "e2": 1, "n1": -1, "t1": 1}  # t2 is skipped
-    stances = {"e1": 1, "e2": 1, "n1": 1, "t2": 2}  # t1 is unknown
+def test_worked_example_of_the_website() -> None:
+    """The page shows fixed numbers. They have to be the ones that this calculator gives."""
+    example = json.loads((WEB / "src/content/example.json").read_text(encoding="utf-8"))
+    rows = {row["question"]: row for row in example["rows"]}
+    stances = STANCES[example["candidate"].removeprefix("candidate-")]
+    given = {q: row["you"] for q, row in rows.items() if row["you"] is not None}
+    topic_of = {q: TOPIC_OF[q] for q in rows}
 
+    assert {q: row["them"] for q, row in rows.items()} == {q: stances.get(q) for q in rows}
     shown = {
-        level: calculate_match(topic_of, given, stances, {"edu": level}).score
+        level.value: calculate_match(topic_of, given, stances, {example["topic"]: level}).score
         for level in Importance
     }
-
-    assert {level.value: percent(score) for level, score in shown.items() if score} == {
-        "low": "69", "normal": "75", "high": "80",
-    }  # fmt: skip
+    assert {level: percent(score) for level, score in shown.items() if score} == example["totals"]
 
 
 @pytest.mark.parametrize(("questions", "required"), [(12, 6), (11, 6), (25, 13), (1, 1)])

@@ -104,10 +104,12 @@ test-web:
 build: ## production build of the web app
 	$(WEBX) build
 
-check: lint typecheck test gen-check ## what CI runs, except the browser tests
+check: ## what CI runs, except the browser tests
+	@$(MAKE) gen-check
+	@$(MAKE) -j4 lint typecheck test-api test-web
 
 e2e: ## browser tests against a production build (needs `make up migrate seed`)
-	cd $(WEB) && API_ORIGIN=http://127.0.0.1:8000 pnpm build && pnpm e2e
+	cd $(WEB) && API_ORIGIN=http://127.0.0.1:8100 pnpm build && pnpm e2e
 
 clean: ## remove build output (keeps the database)
 	rm -rf $(WEB)/.next $(WEB)/playwright-report $(WEB)/test-results $(API)/.pytest_cache $(API)/.ruff_cache $(API)/.hypothesis

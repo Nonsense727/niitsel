@@ -40,6 +40,7 @@ import-linter checks the boundaries (`make lint`): the calculator imports no fra
 | `src/features/questionnaire` | question card, answers in memory and in one `sessionStorage` key |
 | `src/features/landing` | landing sections |
 | `src/features/result` | result page |
+| `src/features/method` | five levels, worked example; its numbers are checked by `test_calculator.py` |
 | `src/content/questionnaire.gen.json` | questions, generated from the seed; the API returns the same |
 | `src/lib/api/gen` | client generated from `apps/api/openapi.json` |
 | `messages/mn.json` | every sentence a visitor can read |
@@ -71,10 +72,10 @@ The other tables of the thesis arrive with their features: accounts and consent,
 | Fewer than half answered: no result | `calculator.py` | `test_calculator.py` |
 | Below 30% coverage: not enough information | `calculator.py` | `test_calculator.py` |
 | No aggregated statistics | no table, no route | `tests/policy/test_no_aggregates.py` |
-| Answers are not kept | no table, no log | `tests/policy/test_answers_leave_no_trace.py` |
-| Same format for every candidate | `schemas.py` | `tests/policy/test_equal_treatment.py` |
+| Answers are not kept | no table, no log, one `sessionStorage` key | `tests/policy/test_answers_leave_no_trace.py`, `e2e/flow.spec.ts` |
+| Same format for every candidate | `schemas.py`, `candidate-card.tsx` | `tests/policy/test_equal_treatment.py`, `e2e/flow.spec.ts` |
 | Works without an LLM | import boundaries | `make lint` |
-| Mongolian Cyrillic, phone and desktop | `mn.json`, `fonts.ts` | `messages.test.ts`, `e2e/landing.spec.ts` |
+| Mongolian Cyrillic, phone and desktop | `mn.json`, `fonts.ts` | `messages.test.ts`, `e2e/pages.spec.ts` |
 | Result within 2 seconds | `POST /api/v1/match` | `e2e/flow.spec.ts` |
 | Open contract in OpenAPI | `apps/api/openapi.json` | `make gen-check` |
 
