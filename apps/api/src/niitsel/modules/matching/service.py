@@ -1,0 +1,161 @@
+"""MatchManager: turns answers into a comparable result for every candidate."""
+
+from collections import defaultdict
+from collections.abc import Mapping
+from fractions import Fraction
+
+from sqlalchemy.orm import Session
+
+from niitsel.core.errors import ApiError
+from niitsel.core.text import mongolian_sort_key
+from niitsel.db.models import Candidate, Stance
+from niitsel.db.queries import published_questionnaire
+from niitsel.modules.matching import repository
+from niitsel.modules.matching.calculator import (
+    CandidateMatch,
+    Importance,
+    calculate_match,
+    is_few,
+    percent,
+    percents,
+    required_answers,
+)
+from niitsel.modules.matching.schemas import (
+    CandidateResult,
+    Evidence,
+    KnownStance,
+    MatchRequest,
+    MatchResponse,
+    QuestionResult,
+    TopicResult,
+)
+
+
+class MatchManager:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def calculate_match(self, request: MatchRequest) -> MatchResponse:
+        version = published_questionnaire(self._session)
+        if request.questionnaire_version != version.number:
+            raise ApiError(409, "questionnaire_changed", "The questionnaire has a newer version.")
+
+        topic_of = {question.code: question.topic.code for question in version.questions}
+        answers = {answer.question: answer.value for answer in request.answers}
+        if not answers.keys() <= topic_of.keys():
+            raise ApiError(422, "unknown_question", "An answer is for an unknown question.")
+        if not request.importance.keys() <= set(topic_of.values()):
+            raise ApiError(422, "unknown_topic", "An importance is for an unknown topic.")
+
+        response = MatchResponse(
+            questionnaire_version=version.number,
+            status="ok",
+            questions=len(topic_of),
+            answered=len(answers),
+            required=required_answers(len(topic_of)),
+            candidates=[],
+        )
+        if response.answered < response.required:
+            response.status = "insufficient_answers"
+            return response
+
+        code_of = {question.id: question.code for question in version.questions}
+        stances: dict[int, dict[str, Stance]] = defaultdict(dict)
+        for stance in repository.latest_stances(self._session, version.id):
+            stances[stance.candidate_id][code_of[stance.question_id]] = stance
+
+        matches = [
+            (
+                candidate,
+                calculate_match(
+                    topic_of,
+                    answers,
+                    {code: stance.value for code, stance in stances[candidate.id].items()},
+                    request.importance,
+                ),
+            )
+            for candidate in repository.all_candidates(self._session)
+        ]
+        matches.sort(key=lambda pair: (_closeness(pair[1]), mongolian_sort_key(pair[0].name)))
+        shown = iter(percents([match.score for _, match in matches if match.score is not None]))
+        response.candidates = [
+            _result(
+                candidate,
+                match,
+                next(shown) if match.score is not None else None,
+                topic_of,
+                answers,
+                stances[candidate.id],
+                request.importance,
+            )
+            for candidate, match in matches
+        ]
+        return response
+
+
+def _closeness(match: CandidateMatch) -> tuple[bool, Fraction]:
+    """Closest first; candidates without a percentage last."""
+    return (match.score is None, -match.score if match.score is not None else Fraction(0))
+
+
+def _result(
+    candidate: Candidate,
+    match: CandidateMatch,
+    shown_percent: str | None,
+    topic_of: Mapping[str, str],
+    answers: Mapping[str, int],
+    stances: Mapping[str, Stance],
+    importance: Mapping[str, Importance],
+) -> CandidateResult:
+    known = {code: topic.score for code, topic in match.topics.items() if topic.score is not None}
+    closest = max(known, key=known.__getitem__, default=None)
+    farthest = min(known, key=known.__getitem__, default=None)
+    if closest is not None and farthest is not None and known[closest] == known[farthest]:
+        closest = farthest = None
+    answered_topics = {topic_of[question] for question in answers}
+    return CandidateResult(
+        code=candidate.code,
+        name=candidate.name,
+        party=candidate.party.name if candidate.party else None,
+        percent=shown_percent,
+        compared=match.compared,
+        few_compared=is_few(match.compared, len(answers)),
+        topics=[
+            TopicResult(
+                topic=code,
+                compared=topic.compared,
+                percent=percent(topic.score) if topic.score is not None else None,
+            )
+            for code, topic in match.topics.items()
+        ],
+        closest_topic=closest,
+        farthest_topic=farthest,
+        missing_important_topics=[
+            code
+            for code, topic in match.topics.items()
+            if topic.compared == 0
+            and code in answered_topics
+            and importance.get(code) == Importance.HIGH
+        ],
+        questions=[
+            QuestionResult(question=code, stance=_known(stances.get(code))) for code in topic_of
+        ],
+    )
+
+
+def _known(stance: Stance | None) -> KnownStance | None:
+    if stance is None:
+        return None
+    return KnownStance.model_validate(
+        {
+            "value": stance.value,
+            "quote": stance.quote,
+            "stated_on": stance.stated_on,
+            "evidence": Evidence(
+                title=stance.document.title,
+                source=stance.document.source.name,
+                url=stance.document.url,
+                published_on=stance.document.published_on,
+            ),
+        }
+    )
