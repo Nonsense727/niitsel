@@ -49,7 +49,9 @@ def test_an_accepted_answer_is_not_repeated_or_cached(
     def names_a_question(text: str) -> bool:
         return any(question in text for question in ORDER)
 
-    caplog.set_level(logging.INFO)
+    # Our own code logs nothing at all about a match, so the libraries are the only ones here.
+    libraries = {"sqlalchemy", "httpx2", "httpcore2", "asyncio"}
+    caplog.set_level(logging.DEBUG)
 
     for payload in (body(economy="high"), body([*FULL[:7], *[None] * 5])):
         response = client.post("/api/v1/match", json=payload)
@@ -62,7 +64,9 @@ def test_an_accepted_answer_is_not_repeated_or_cached(
         assert not {name for name in fields if "answer" in name}
 
     out, err = capfd.readouterr()
-    assert not names_a_question(caplog.text + out + err)
+    assert not names_a_question(caplog.text)
+    assert {record.name.split(".")[0] for record in caplog.records} <= libraries
+    assert out + err == ""
 
 
 def test_queries_do_not_depend_on_the_answers(client: TestClient, connection: Connection) -> None:

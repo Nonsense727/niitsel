@@ -1,8 +1,12 @@
 """The seed is the only way to change the questions of a deployed database."""
 
+from datetime import UTC, datetime
+
 from fastapi.testclient import TestClient
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from niitsel.db.models import QuestionnaireVersion
 from niitsel.db.seeding import seed
 from niitsel.seeds import DemoData, load_demo
 
@@ -50,6 +54,15 @@ def test_a_new_version_replaces_the_published_one(client: TestClient, db: Sessio
 
     assert client.get("/api/v1/questionnaire").json()["version"] == 1
     assert sizes(client, version=1) == (12, 6)
+
+
+def test_seeding_again_keeps_the_day_of_publishing(db: Session) -> None:
+    long_ago = datetime(2026, 12, 1, tzinfo=UTC)
+    db.execute(update(QuestionnaireVersion).values(published_at=long_ago))
+
+    seed(db, load_demo())
+
+    assert db.scalar(select(QuestionnaireVersion.published_at)) == long_ago
 
 
 def test_what_left_the_seed_leaves_the_database(client: TestClient, db: Session) -> None:

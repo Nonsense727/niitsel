@@ -79,9 +79,9 @@ function Items({ items }: { items: string[] }) {
 
 function Formula() {
   return (
-    <p className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card bg-white p-5 leading-snug shadow-card">
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card bg-white p-5 leading-snug shadow-card sm:flex-nowrap">
       <strong>{text.formula.name}</strong>
-      <span className="font-semibold tabular-nums">= 100% −</span>
+      <span className="flex-none font-semibold tabular-nums">= 100% −</span>
       <span className="grid text-center text-sm">
         <span className="px-2 pb-2">{text.formula.top}</span>
         <span className="sr-only">÷</span>

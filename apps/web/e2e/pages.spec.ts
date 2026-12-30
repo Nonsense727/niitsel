@@ -26,6 +26,14 @@ for (const path of PAGES) {
   });
 }
 
+test("another site cannot show the pages in a frame", async ({ request }) => {
+  const headers = (await request.get("/asuulga")).headers();
+
+  expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(headers["content-security-policy"]).toContain("form-action 'none'");
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+});
+
 test("the browser refuses to send anything to another site", async ({ page }) => {
   await page.goto("/asuulga");
 

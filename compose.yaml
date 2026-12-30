@@ -3,6 +3,7 @@
 #   docker compose up -d --wait
 #   uv sync --directory apps/api --locked
 #   pnpm -C apps/web install --frozen-lockfile
+#   uv run --project apps/api --frozen prek install
 #   make migrate seed
 # `make up`, `make down` and `make db-reset` are for the native server only.
 services:

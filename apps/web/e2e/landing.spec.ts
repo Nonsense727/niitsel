@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { answer, ready } from "./visitor";
+import { answer, questions, ready } from "./visitor";
 
 const FIRST = "[data-part=carried], [data-part=source], [data-part=approved]";
 const LAST = "[data-part=candidate], [data-part=you], [data-part=agreement]";
@@ -38,6 +38,26 @@ test("answers from the landing page continue in the questionnaire", async ({ pag
   await expect(page.getByText("Асуулт 4 / 12")).toBeVisible();
   await page.getByRole("button", { name: "Өмнөх" }).click();
   await expect(page.getByLabel("Санал нийлэхгүй", { exact: true })).toBeChecked();
+});
+
+test("nobody is sent to a result that the API would refuse", async ({ page }) => {
+  await page.goto("/");
+  await ready(page);
+  await page.evaluate(
+    (codes) => {
+      const answers = Object.fromEntries(codes.map((code, i) => [code, i < 5 ? 1 : "skipped"]));
+      sessionStorage.setItem(
+        "niitsel.answers.v1",
+        JSON.stringify({ version: 1, answers, importance: {} }),
+      );
+    },
+    questions.map((question) => question.code),
+  );
+  await page.reload();
+
+  await expect(page.getByText("Та 5 асуултад хариуллаа.")).toBeVisible();
+  await expect(page.locator("main a[href='/ur-dun']")).toHaveCount(0);
+  await expect(page.locator("main a[href='/asuulga']")).toBeVisible();
 });
 
 for (const [value, gap, percent] of [

@@ -177,6 +177,12 @@ test("the last step says when answers are missing and shows where to add them", 
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
+  test("the privacy page does not claim that nothing is stored", async ({ page }) => {
+    await page.goto("/nuutslal");
+
+    await expect(page.getByText("Энэ табд хадгалагдсан хариулт алга.")).toHaveCount(0);
+  });
+
   for (const path of ["/asuulga", "/ur-dun"]) {
     test(`${path} says why nothing happens`, async ({ page }) => {
       await page.goto(path);

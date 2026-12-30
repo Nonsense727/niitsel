@@ -41,6 +41,31 @@ test("a visitor answers, sees the match with its sources and can change an answe
   await expect(cards(page).nth(1).getByLabel("Нийцэл 75 хувь")).toBeVisible();
 });
 
+test("the card names every equally close topic and blames nobody for a skipped one", async ({
+  page,
+}) => {
+  const explanation = (name: string) =>
+    page.getByRole("article", { name }).locator("p", { hasText: "Хамгийн ойр сэдэв" });
+  await openQuestionnaire(page);
+  await answerAll(page);
+  await submit(page);
+  await expect(explanation("Нэр дэвшигч Д")).toHaveText(
+    "Хамгийн ойр сэдэв: «Эдийн засаг, татвар». Хамгийн зөрүүтэй сэдэв: " +
+      "«Боловсрол, эрүүл мэнд, нийгмийн хамгаалал», «Байгаль орчин, эрчим хүч, уул уурхай», " +
+      "«Төрийн засаглал».",
+  );
+
+  const skipped = ["elect-governors", "dual-mandate", "district-seats"];
+  await page.evaluate((codes) => {
+    const stored = JSON.parse(sessionStorage.getItem("niitsel.answers.v1") ?? "{}");
+    for (const code of codes) stored.answers[code] = "skipped";
+    sessionStorage.setItem("niitsel.answers.v1", JSON.stringify(stored));
+  }, skipped);
+  await page.reload();
+  const governance = cards(page).locator("dl > div", { hasText: "Төрийн засаглал" });
+  await expect(governance).toHaveText(Array(6).fill("Төрийн засаглалХарьцуулаагүй"));
+});
+
 test("the importance of a topic changes the result", async ({ page }) => {
   await openQuestionnaire(page);
   await answerAll(page);
@@ -221,6 +246,26 @@ test("a page from the back-forward cache does not bring deleted answers back", a
   await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
   await answer(page, -1);
   expect(await stored(page)).toEqual({ [questions[0]?.code ?? ""]: -1 });
+});
+
+test("Back from a source link finds the result as it was left", async ({ page }) => {
+  let requests = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/v1/match")) requests += 1;
+  });
+  await openQuestionnaire(page);
+  await answerAll(page);
+  await submit(page);
+  await page.getByLabel("Нэрээр").check();
+  await cards(page).nth(2).locator("summary").click();
+
+  await page.evaluate(() =>
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })),
+  );
+
+  await expect(cards(page).nth(2).locator("details")).toHaveAttribute("open");
+  await expect(page.getByLabel("Нэрээр")).toBeChecked();
+  expect(requests).toBe(1);
 });
 
 test("the result page works in a browser without AbortSignal.any", async ({ page }) => {

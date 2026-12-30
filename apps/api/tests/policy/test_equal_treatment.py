@@ -97,7 +97,9 @@ def test_the_order_follows_the_number_on_the_page(client: TestClient) -> None:
 
 
 def test_every_equally_close_topic_is_named(client: TestClient) -> None:
-    for result in candidates(client, body()):
+    # For the second visitor, candidate Д has two closest topics with 75%.
+    second = body([1] * 7 + [None] + [1] * 4)
+    for result in candidates(client, body()) + candidates(client, second):
         shown = {t["topic"]: int(t["percent"]) for t in result["topics"] if t["percent"]}
         differ = len(set(shown.values())) > 1
         extreme = {pick(shown.values()) if differ else None for pick in (min, max)}

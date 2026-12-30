@@ -34,12 +34,16 @@ def seed(session: Session, demo: DemoData) -> None:
         )
         .values(status="archived")
     )
-    version_id = _upsert(
-        session,
-        QuestionnaireVersion,
-        [{"number": survey.version, "status": "published", "published_at": func.now()}],
-        key=("number",),
-    )[survey.version]
+    version = insert(QuestionnaireVersion).values(
+        number=survey.version, status="published", published_at=func.now()
+    )
+    # Seeding the same version again does not change the day it was published.
+    first_day = func.coalesce(QuestionnaireVersion.published_at, version.excluded.published_at)
+    version_id = session.scalars(
+        version.on_conflict_do_update(
+            index_elements=["number"], set_={"status": "published", "published_at": first_day}
+        ).returning(QuestionnaireVersion.id)
+    ).one()
     topics = _upsert(
         session,
         Topic,

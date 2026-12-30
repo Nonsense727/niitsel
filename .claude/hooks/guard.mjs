@@ -14,11 +14,16 @@ const { tool_input: input = {} } = JSON.parse(raw);
 
 if (input.command) {
   // Drop quoted commit messages, so that text about a flag is not read as a flag.
-  const command = input.command.replace(/\s-m\s+("(?:[^"\\]|\\.)*"|'[^']*')/g, " ");
-  // `-n` is the short form, also inside a group such as `-an`. `--no-edit` and `--amend` are fine.
+  const command = input.command
+    .replace(/\\\n/g, " ")
+    .replace(/(\s(?:-[a-zA-Z]*m|--message)[\s=]*)("(?:[^"\\]|\\.)*"|'[^']*')/g, "$1 ");
+  // `git commit`, also after options of git itself, but not `git log --abbrev-commit`.
+  const commit = String.raw`\bgit(?:\s+-[cC]\s+\S+|\s+--[\w-]+(?:=\S+)?)*\s+commit(?![\w-])[^\n;|&]*`;
+  // `-n` is the short form, also inside a group such as `-an`; git accepts `--no-v` too.
+  const skipsHooks = String.raw`\s["']?(?:--no-v[a-z]*|-[a-tv-zA-Z]*n[a-zA-Z]*)(?![\w-])`;
   if (
     /\bgit\b[^\n;|&]*\s--no-verify\b/.test(command) ||
-    /\bgit\b[^\n;|&]*\bcommit\b[^\n;|&]*\s-[a-zA-Z]*n[a-zA-Z]*(?=\s|$)/.test(command)
+    new RegExp(commit + skipsHooks).test(command)
   ) {
     block("fix the failing git hook instead of skipping it.");
   }
