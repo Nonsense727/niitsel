@@ -20,7 +20,10 @@ interface Props {
 export function SiteHeader({ action = true, tone = "white" }: Props) {
   return (
     // Below 18rem, a phone with very large letters, it takes two rows and scrolls away.
-    <header data-tone={tone} className="site-header sticky top-0 z-10 bg-white max-[18rem]:static">
+    <header
+      data-tone={tone}
+      className="site-header sticky top-0 z-10 bg-white max-[18rem]:relative"
+    >
       <a
         href="#main"
         className="absolute top-2 left-2 z-20 -translate-y-[calc(100%+1rem)] rounded-control bg-ink px-4 py-3 font-semibold text-white focus:translate-y-0"

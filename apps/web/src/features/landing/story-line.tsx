@@ -3,10 +3,12 @@
 import type { CSSProperties } from "react";
 import { FivePoint } from "@/components/five-point";
 import { useAnswers, VALUES } from "@/features/questionnaire/answers";
+import { questionnaire } from "@/features/questionnaire/content";
 import { format, messages } from "@/lib/messages";
 
 const text = messages.story;
 const CANDIDATE = 1;
+const question = questionnaire.questions.find(({ code }) => code === "university-funding");
 /** Agreement on one question for a gap of 0 to 4, as in docs/methodology.md. */
 const AGREEMENT = [100, 75, 50, 25, 0];
 
@@ -16,7 +18,7 @@ const AGREEMENT = [100, 75, 50, 25, 0];
  */
 export function StoryLine() {
   const { answers } = useAnswers();
-  const own = answers["university-funding"];
+  const own = question && answers[question.code];
   const you = typeof own === "number" ? own : 2;
   const gap = Math.abs(you - CANDIDATE);
   /** The middle of the piece of tape, on a line from 0 to 1. */
@@ -30,17 +32,21 @@ export function StoryLine() {
         youLabel={typeof own === "number" ? text.you : text.exampleAnswer}
         candidateLabel={text.candidate}
         large
-        className="lg:mx-[10%]"
+        className="stage:mx-[10%]"
       />
       {/* All five words where there is room for them, otherwise the two ends. */}
-      <div className="mt-3 hidden grid-cols-5 text-center lg:grid">
+      <div className="mt-3 hidden grid-cols-5 text-center stage:grid">
         {VALUES.map((value) => (
           <span key={value}>{messages.scale[`${value}`]}</span>
         ))}
       </div>
-      <p className="flex justify-between text-micro text-muted-ink lg:hidden">
+      <p className="flex justify-between text-micro text-muted-ink stage:hidden">
         <span>{messages.scale["-2"]}</span>
         <span>{messages.scale["2"]}</span>
+      </p>
+      {/* What the visitor has answered. The sentence of the candidate is a different one. */}
+      <p data-part="question">
+        <span className="font-semibold">{text.question}</span> {question?.text}
       </p>
       <p
         data-part="agreement"

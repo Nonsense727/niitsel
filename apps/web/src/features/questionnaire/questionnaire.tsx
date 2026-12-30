@@ -6,7 +6,7 @@ import { format, messages } from "@/lib/messages";
 import { type Answer, firstOpen, setAnswer, useAnswers } from "./answers";
 import { questionnaire, topicName } from "./content";
 import { LastStep } from "./last-step";
-import { Panel } from "./panel";
+import { OneClick } from "./one-click";
 import { QuestionCard } from "./question-card";
 
 const { questions } = questionnaire;
@@ -39,7 +39,7 @@ export function Questionnaire() {
 
   return (
     <>
-      <Panel className="sm:p-8">
+      <OneClick className="rounded-panel bg-white p-5 shadow-hero sm:p-8">
         <div
           role="progressbar"
           aria-label={messages.question.progressLabel}
@@ -89,7 +89,7 @@ export function Questionnaire() {
             {messages.question.carried}
           </p>
         )}
-      </Panel>
+      </OneClick>
       {question && <p className="mt-6 px-1 text-sm text-muted-ink">{messages.scale.help}</p>}
     </>
   );

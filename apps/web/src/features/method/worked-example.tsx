@@ -30,11 +30,12 @@ export function WorkedExample({ framed = true }: { framed?: boolean }) {
         <table className="w-full border-collapse text-left text-sm">
           <caption className={cn("px-(--gutter) pb-3 text-left font-semibold", framed && "pt-5")}>
             {text.caption}
+            <span className="mt-1 block text-micro font-normal text-muted-ink">{text.legend}</span>
           </caption>
           <thead className="text-micro text-muted-ink">
             <tr className="border-b border-line *:px-1 *:py-2 *:font-semibold *:first:pl-(--gutter) *:last:pr-(--gutter) sm:*:px-2">
               <th scope="col">{text.columns.question}</th>
-              <td className="hidden md:table-cell" />
+              <td aria-hidden="true" className="hidden md:table-cell" />
               <th scope="col" className="text-right">
                 {text.columns.you}
               </th>

@@ -11,7 +11,7 @@ export default function LandingPage() {
     <>
       <section className="hero">
         <div className="page pt-7 pb-14 lg:pt-12 lg:pb-20">
-          <div className="grid gap-4 lg:grid-cols-5 lg:items-end lg:gap-0">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-5 lg:items-end lg:gap-0">
             <h1 className="text-hero lg:col-span-3">{text.title}</h1>
             <div className="lg:col-span-2 lg:pb-2">
               <p className="max-w-[34rem] text-lead">

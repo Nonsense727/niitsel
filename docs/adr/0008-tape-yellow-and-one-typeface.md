@@ -16,6 +16,6 @@ One typeface, Golos Text. It was drawn for Cyrillic and has Ө and Ү in every w
 
 ## Consequences
 
-- Yellow on white has a contrast of 1.4:1. It never carries text or an edge alone: every yellow shape has an ink outline.
+- Yellow on white has a contrast of 1.4:1, so it never stands alone: a yellow shape has an ink outline, a marked sentence has its ink text.
 - When a party takes yellow as its colour, this decision is opened again. Check it before every election.
 - Golos Text has no ₮. Our own copy writes "төгрөг"; in a quotation the sign comes from a system font.

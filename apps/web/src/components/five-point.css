@@ -92,8 +92,11 @@
   top: calc(var(--mark) / 2 + 0.25rem);
 }
 
-/* Large: exactly the line of a question that fills the page. Every name stands above its place. */
-@media (min-width: 64rem) {
+/*
+ * Large: the size of a question that fills the page. Every name stands above its place. The same
+ * condition as in story.css and in the `stage:` variant, or the large line lands in a small story.
+ */
+@media screen and (min-width: 64rem) and (min-height: 39rem) {
   .five-point[data-large] {
     --mark: 2.75rem;
     height: var(--mark);
@@ -102,8 +105,8 @@
     background: var(--color-ink);
   }
   .five-point[data-large] > .mark {
-    width: var(--mark);
-    height: var(--mark);
+    width: 0.75rem;
+    height: 0.75rem;
     border: 2px solid var(--color-ink);
   }
   .five-point[data-large] > .tape {

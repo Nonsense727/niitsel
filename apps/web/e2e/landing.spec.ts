@@ -18,6 +18,30 @@ async function storyAt(page: Page, share: number) {
   );
 }
 
+/** The thread hangs above the place of the candidate, reaches it, and no names touch. */
+async function expectFinishedDrawing(page: Page) {
+  const box = async (selector: string) => {
+    const found = await page.locator(".story").locator(selector).boundingBox();
+    if (!found) throw new Error(`${selector} is not on the page`);
+    const { x, y, width, height } = found;
+    return { left: x, right: x + width, x: x + width / 2, top: y, bottom: y + height };
+  };
+  const place = await box("[data-part=candidate] .mark");
+  const name = await box("[data-part=candidate] .name");
+  const you = await box("[data-part=you] .name");
+  const thread = await box("[data-part=thread]");
+  const sentence = await box("[data-part=copy]");
+  const plumb = await box("[data-part=plumb]");
+  expect(Math.abs(thread.x - place.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(plumb.x - place.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(thread.bottom - sentence.top)).toBeLessThanOrEqual(1);
+  // Down to the place or, on a small line, to the name above it.
+  expect(plumb.bottom).toBeGreaterThan(name.top - 8);
+  expect(plumb.bottom).toBeLessThanOrEqual(place.top + 1);
+  const apart = you.left >= name.right || you.right <= name.left;
+  expect(apart || you.top >= name.bottom || you.bottom <= name.top).toBe(true);
+}
+
 const opacities = (page: Page, selector: string) =>
   page
     .locator(".story")
@@ -47,6 +71,50 @@ test("answers from the landing page continue in the questionnaire", async ({ pag
   await page.getByRole("button", { name: "Өмнөх" }).click();
   await expect(page.getByLabel("Санал нийлэхгүй", { exact: true })).toBeChecked();
 });
+
+for (const [width, height] of [
+  [1366, 657],
+  [1024, 640],
+  [390, 844],
+] as const) {
+  test(`the finished answers are whole and lead on at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await ready(page);
+    for (const value of [1, 1, 1] as const) await answer(page, value);
+
+    // The verb stands last in Mongolian: a statement that is cut can mean the opposite.
+    const statements = page.locator(".answers .mark-you + span > span:last-child > span");
+    await expect(statements).toHaveCount(3);
+    const cut = await statements.evaluateAll(
+      (all) =>
+        all.filter(
+          (one) => one.scrollHeight > one.clientHeight + 1 || one.scrollWidth > one.clientWidth + 1,
+        ).length,
+    );
+    expect(cut).toBe(0);
+    await expect(page.getByRole("link", { name: "Үргэлжлүүлэх" })).toBeInViewport({ ratio: 1 });
+
+    // All marks sit on one line: side by side in the middle of their columns, or in a list.
+    const centres = await page.locator(".answers .mark").evaluateAll((all) =>
+      all.map((mark) => {
+        const { x, y, width, height } = mark.getBoundingClientRect();
+        const column = (mark.parentElement as Element).getBoundingClientRect();
+        return {
+          x: x + width / 2,
+          y: y + height / 2,
+          offset: x + width / 2 - column.x - column.width / 2,
+        };
+      }),
+    );
+    const same = (values: number[]) => Math.max(...values) - Math.min(...values) < 1;
+    if (width < 1024) expect(same(centres.map(({ x }) => x))).toBe(true);
+    else {
+      expect(same(centres.map(({ y }) => y))).toBe(true);
+      expect(Math.max(...centres.map(({ offset }) => Math.abs(offset)))).toBeLessThan(1);
+    }
+  });
+}
 
 test("nobody is sent to a result that the API would refuse", async ({ page }) => {
   await page.goto("/");
@@ -82,6 +150,19 @@ for (const [value, gap, percent] of [
       `Зөрүү ${gap}. Энэ асуултын нийцэл ${percent}%.`,
     );
     await expect(page.locator(".story [data-part=you]")).toHaveText("Та");
+    await expect(page.locator(".story [data-part=question]")).toContainText(
+      questions[0]?.text ?? "",
+    );
+    // And the mark stands at that answer, not only the words.
+    const [mark, axis] = await page
+      .locator(".story .mark-you, .story .axis")
+      .evaluateAll((all) =>
+        all
+          .sort((a) => (a.classList.contains("mark-you") ? -1 : 1))
+          .map((one) => one.getBoundingClientRect().toJSON()),
+      );
+    const place = (mark.x + mark.width / 2 - axis.x) / axis.width;
+    expect(place).toBeCloseTo((value + 2) / 4, 2);
   });
 }
 
@@ -116,6 +197,14 @@ test("the story plays with the scroll position and ends with the finished pictur
   expect(waiting.y).toBeGreaterThan((sheet?.y ?? 0) + (sheet?.height ?? 0));
   expect(Math.abs((thread?.y ?? 0) + (thread?.height ?? 0) - waiting.y)).toBeLessThan(1);
 
+  // The tape is rolled out, it does not jump to its length.
+  await storyAt(page, 0.935);
+  const hidden = await page
+    .locator(".story .tape")
+    .evaluate((tape) => Number(/inset\(0px ([\d.]+)%/.exec(getComputedStyle(tape).clipPath)?.[1]));
+  expect(hidden).toBeGreaterThan(10);
+  expect(hidden).toBeLessThan(90);
+
   await storyAt(page, 1);
   expect(new Set(await opacities(page, ADDED))).toEqual(new Set([1]));
   expect((await quotes())[1].y).toBeGreaterThan(waiting.y);
@@ -125,6 +214,7 @@ for (const [width, height] of [
   [1280, 800],
   [1024, 640],
   [1920, 1080],
+  [1366, 607],
   [768, 1024],
   [390, 844],
 ] as const) {
@@ -132,25 +222,36 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await page.goto("/");
     await storyAt(page, 1);
-
-    const box = async (selector: string) => {
-      const found = await page.locator(".story").locator(selector).boundingBox();
-      if (!found) throw new Error(`${selector} is not on the page`);
-      return { x: found.x + found.width / 2, top: found.y, bottom: found.y + found.height };
-    };
-    const place = await box("[data-part=candidate] .mark");
-    const name = await box("[data-part=candidate] .name");
-    const thread = await box("[data-part=thread]");
-    const sentence = await box("[data-part=copy]");
-    const plumb = await box("[data-part=plumb]");
-    expect(Math.abs(thread.x - place.x)).toBeLessThanOrEqual(1);
-    expect(Math.abs(plumb.x - place.x)).toBeLessThanOrEqual(1);
-    expect(Math.abs(thread.bottom - sentence.top)).toBeLessThanOrEqual(1);
-    // Down to the place or, on a small line, to the name above it.
-    expect(plumb.bottom).toBeGreaterThan(name.top - 8);
-    expect(plumb.bottom).toBeLessThanOrEqual(place.top + 1);
+    await expectFinishedDrawing(page);
   });
 }
+
+test("wider spacing of all text moves the steps, not the drawing", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 640 });
+  await page.goto("/");
+  // What WCAG 1.4.12 lets readers set.
+  await page.addStyleTag({
+    content: `* { line-height: 1.5 !important; letter-spacing: 0.12em !important;
+      word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }`,
+  });
+  await storyAt(page, 1);
+  await expectFinishedDrawing(page);
+
+  const [source, name, end] = await page
+    .locator(
+      ".story [data-part=source], .story [data-part=candidate] .name, .story [data-part=agreement]",
+    )
+    .evaluateAll((parts) => parts.map((part) => part.getBoundingClientRect().toJSON()));
+  expect(source.bottom).toBeLessThanOrEqual(name.top);
+  expect(end.bottom).toBeLessThanOrEqual(640);
+});
+
+test("in print the drawing is the finished one, in landscape too", async ({ page }) => {
+  await page.setViewportSize({ width: 1047, height: 718 });
+  await page.goto("/");
+  await page.emulateMedia({ media: "print" });
+  await expectFinishedDrawing(page);
+});
 
 test("the yellow of the first screen ends under the header, and its marks follow the page", async ({
   page,
@@ -167,6 +268,10 @@ test("the yellow of the first screen ends under the header, and its marks follow
     ];
   });
   expect(Math.abs(marks - left)).toBeLessThan(1);
+  const origin = await page
+    .locator(".hero")
+    .evaluate((hero) => getComputedStyle(hero, "::after").backgroundOrigin);
+  expect(new Set(origin.split(", "))).toEqual(new Set(["content-box"]));
 
   await storyAt(page, 0.1);
   await expect(header).toHaveCSS("background-color", "rgb(255, 255, 255)");
@@ -179,10 +284,11 @@ test("the drawing never slides under the line when the story ends", async ({ pag
     await storyAt(page, 1);
     await page.evaluate((y) => scrollBy({ top: y, behavior: "instant" }), after);
 
-    const [stage, dock] = await page
-      .locator(".story-stage, .story-dock")
+    const [stage, approved, dock] = await page
+      .locator(".story-stage, .story [data-part=approved], .story-dock")
       .evaluateAll((parts) => parts.map((part) => part.getBoundingClientRect().toJSON()));
     expect(Math.abs(stage.bottom - dock.top)).toBeLessThanOrEqual(1);
+    expect(approved.bottom).toBeLessThanOrEqual(dock.top);
   }
 });
 
@@ -194,6 +300,20 @@ test("with reduced motion nothing moves and the picture is complete", async ({ p
 
   expect(new Set(await opacities(page, ADDED))).toEqual(new Set([1]));
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await expect(page.locator("header")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+
+  // While the story comes in, the drawing passes behind the line and not through its texts.
+  for (const before of [150, 300, 450]) {
+    await storyAt(page, 0);
+    await page.evaluate((y) => scrollBy({ top: -y, behavior: "instant" }), before);
+    const covered = await page.locator(".story [data-part=agreement]").evaluate((text) => {
+      const { x, y, width, height } = text.getBoundingClientRect();
+      return (
+        document.elementFromPoint(x + width / 2, y + height / 2)?.closest(".story-dock") === null
+      );
+    });
+    expect(covered).toBe(false);
+  }
 });
 
 test.describe("without JavaScript", () => {

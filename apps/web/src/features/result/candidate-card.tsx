@@ -144,7 +144,7 @@ function QuestionDetail({
             </p>
             <blockquote
               cite={stance.evidence.url}
-              className="mt-3 border-l-3 border-tape pl-3 text-sm leading-normal"
+              className="mt-3 border-l-2 border-ink pl-3 text-sm leading-normal"
             >
               «{stance.quote}»
               <footer className="mt-1">

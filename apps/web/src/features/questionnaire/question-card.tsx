@@ -82,7 +82,7 @@ export function QuestionCard(props: Props) {
           {props.topic && (
             <span className="mt-3 block text-sm text-muted-ink sm:mt-5">{props.topic}</span>
           )}
-          <span className="mt-1 flex min-h-[5.4em] max-w-[52rem] items-start font-display text-heading font-bold sm:min-h-[4.05em] @min-[56rem]:min-h-[2.5em] @min-[56rem]:text-subtitle">
+          <span className="mt-1 flex min-h-[5.4em] max-w-[52rem] items-start font-display text-heading font-bold sm:min-h-[4.05em] @min-[56rem]:min-h-[2.5em] @min-[56rem]:max-w-[min(52rem,100%-7rem)] @min-[56rem]:text-subtitle">
             {question.text}
           </span>
         </legend>
