@@ -2,6 +2,7 @@
 
 import re
 
+from fastapi.routing import iter_route_contexts
 from sqlalchemy import Engine, inspect
 
 from niitsel.main import app
@@ -20,8 +21,12 @@ TABLES = {
 
 
 def test_every_endpoint_is_known() -> None:
-    """A new path must be added here on purpose, after `/legal-check`."""
-    assert set(app.openapi()["paths"]) == {
+    """A new path must be added here on purpose, after `/legal-check`.
+
+    Reads the routes and not the contract, because a route can be left out of the contract.
+    """
+    assert {context.path for context in iter_route_contexts(app.routes)} == {
+        "/api/openapi.json",
         "/api/health",
         "/api/v1/questionnaire",
         "/api/v1/match",

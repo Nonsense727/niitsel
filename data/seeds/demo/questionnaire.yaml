@@ -13,16 +13,17 @@ topics:
   - code: governance
     name: Төрийн засаглал
 
-# Shown in this order. The first three appear on the landing page, each from another topic.
+# Shown in this order. The first three appear on the landing page: each from another topic, and
+# agreeing with all of them must not lean to one side.
 questions:
   - code: university-funding
     topic: social
     text: Төрийн өмчийн их, дээд сургуулийн сургалтын төлбөрийг улсын төсвөөс бүрэн санхүүжүүлэх ёстой.
     agreeing_means: more_state
-  - code: income-tax
+  - code: company-shares
     topic: economy
-    text: Өндөр орлоготой иргэн орлогоосоо илүү өндөр хувиар татвар төлөх ёстой.
-    agreeing_means: more_state
+    text: Төрийн өмчит томоохон компаниудын хувьцааг хувийн хөрөнгө оруулагчдад худалдах ёстой.
+    agreeing_means: less_state
   - code: mining-consent
     topic: environment
     text: Уул уурхайн шинэ төсөл эхлүүлэхэд орон нутгийн иргэдийн олонхын зөвшөөрлийг заавал авдаг байх ёстой.
@@ -51,10 +52,10 @@ questions:
     topic: social
     text: Хүүхдийн мөнгийг зөвхөн орлого багатай өрхөд олгох ёстой.
     agreeing_means: less_state
-  - code: company-shares
+  - code: income-tax
     topic: economy
-    text: Төрийн өмчит томоохон компаниудын хувьцааг хувийн хөрөнгө оруулагчдад худалдах ёстой.
-    agreeing_means: less_state
+    text: Өндөр орлоготой иргэн илүү өндөр хувиар татвар төлөх ёстой.
+    agreeing_means: more_state
   - code: livestock-tax
     topic: environment
     text: Олон малтай өрх бэлчээр ашигласныхаа төлөө илүү татвар төлөх ёстой.

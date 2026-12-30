@@ -33,7 +33,10 @@ export function QuestionCard(props: Props) {
   const missing = reminder && typeof answer !== "number";
 
   useEffect(() => {
-    if (takesFocus) fieldset.current?.focus({ preventScroll: true });
+    if (!takesFocus) return;
+    fieldset.current?.focus({ preventScroll: true });
+    // On a short screen the start of the new question is above the edge.
+    fieldset.current?.form?.firstElementChild?.scrollIntoView({ block: "nearest" });
   }, [takesFocus]);
 
   // On a slow connection the visitor can choose before React is ready. Keep that answer.
@@ -46,8 +49,12 @@ export function QuestionCard(props: Props) {
   return (
     // method="dialog" outside a dialog submits nowhere. Without it, pressing the button before
     // JavaScript is ready would put the answer into the address.
+    // autoComplete="off": after a restart or Back the browser would put the last chosen button back
+    // into the static page, which always shows the first question, and the effect above would save
+    // it as the answer to that one.
     <form
       method="dialog"
+      autoComplete="off"
       className="@container"
       onSubmit={(event) => {
         event.preventDefault();
@@ -63,12 +70,14 @@ export function QuestionCard(props: Props) {
         className={takesFocus ? "animate-question-in outline-none" : "outline-none"}
       >
         <legend className="contents">
-          <span className="mt-5 block text-sm text-muted-ink">{topicName(question.topic)}</span>
+          <span className="mt-3 block text-sm text-muted-ink sm:mt-5">
+            {topicName(question.topic)}
+          </span>
           <span className="mt-1 flex min-h-[4.05em] items-start font-display text-heading font-bold">
             {question.text}
           </span>
         </legend>
-        <div className="scale mt-5 grid gap-2 @min-[26rem]:grid-cols-5 @min-[26rem]:gap-0">
+        <div className="scale mt-3 grid gap-1 sm:mt-5 @min-[26rem]:grid-cols-5 @min-[26rem]:gap-0">
           {VALUES.map((value) => (
             <label
               key={value}

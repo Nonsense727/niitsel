@@ -1,0 +1,188 @@
+import { expect, type Page, test } from "@playwright/test";
+import { answer, answerAll, EXAMPLE, openQuestionnaire, questions, ready } from "./visitor";
+
+/** What axe cannot see: focus, announcements, short screens, print and high contrast. */
+
+const HEADER = 64;
+
+/** Puts answers into the tab as if the visitor had given them. */
+async function withAnswers(page: Page, path: string, values: Record<string, unknown> = EXAMPLE) {
+  await page.goto("/robots.txt");
+  await page.evaluate(
+    (answers) =>
+      sessionStorage.setItem(
+        "niitsel.answers.v1",
+        JSON.stringify({ version: 1, answers, importance: {} }),
+      ),
+    values,
+  );
+  await page.goto(path);
+}
+
+test("a double click acts only once", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openQuestionnaire(page);
+  await answer(page, 1);
+  await page.getByRole("button", { name: "Алгасах" }).dblclick();
+  await expect(page.getByText("Асуулт 3 / 12")).toBeVisible();
+
+  const last = questions.at(-1)?.code ?? "";
+  await withAnswers(page, "/asuulga", { ...EXAMPLE, [last]: undefined });
+  await ready(page);
+  await page.getByLabel("Санал нийлнэ", { exact: true }).check();
+  await page.getByRole("button", { name: "Дараах" }).dblclick();
+
+  await expect(page.getByText("Аль сэдэв танд илүү чухал вэ?")).toBeVisible();
+  const stored = await page.evaluate(() => sessionStorage.getItem("niitsel.answers.v1"));
+  expect(JSON.parse(stored ?? "{}").importance).toEqual({});
+});
+
+for (const [width, height] of [
+  [390, 664],
+  [375, 553],
+  [640, 400],
+] as const) {
+  test(`the statement is on the screen after every step at ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await withAnswers(page, "/asuulga");
+    await page.getByText("Хариултаа шалгах, засах").click();
+    await page.locator("details li button").nth(5).click();
+
+    const top = (selector: string) =>
+      page.locator(selector).evaluate((element) => element.getBoundingClientRect().top);
+    await expect(page.locator("fieldset")).toBeFocused();
+    expect(await top("legend > span:last-child")).toBeGreaterThanOrEqual(HEADER);
+    expect(await top("legend > span:last-child")).toBeLessThan(height);
+
+    await page.getByRole("button", { name: "Болсон" }).click();
+    await expect(page.getByRole("heading", { level: 2 })).toBeFocused();
+    expect(await top("h2")).toBeGreaterThanOrEqual(HEADER);
+    await expect(page.locator("details")).toHaveAttribute("open");
+  });
+}
+
+test("nothing with the focus hides under the header", async ({ page }) => {
+  await withAnswers(page, "/ur-dun");
+  await expect(page.getByRole("article")).toHaveCount(6);
+  await page.locator("summary").first().click();
+  await page.getByRole("link", { name: "Эх код" }).focus();
+
+  for (let step = 0; step < 24; step++) {
+    await page.keyboard.press("Shift+Tab");
+    const covered = await page.evaluate((header) => {
+      const focused = document.activeElement;
+      if (!focused || focused.closest("header")) return null;
+      return focused.getBoundingClientRect().top < header ? focused.outerHTML.slice(0, 80) : null;
+    }, HEADER);
+    expect(covered).toBeNull();
+  }
+});
+
+test("a screen reader hears that the result has arrived, and the focus is never lost", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/match", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await route.continue();
+  });
+  await withAnswers(page, "/ur-dun");
+  const status = page.locator("main").getByRole("status");
+  await expect(status).toHaveText("Нийцлийг тооцож байна");
+  await status.evaluate((element) => element.setAttribute("data-same", "yes"));
+  await expect(status).toHaveText("Үр дүн бэлэн боллоо. 6 нэр дэвшигчтэй харьцуулсан.");
+  await expect(status).toHaveAttribute("data-same", "yes");
+
+  await page.getByRole("button", { name: "Хариултаа устгах" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  await expect(status).toHaveText("Үр дүн харахын тулд эхлээд асуулгад хариулна уу.");
+
+  await withAnswers(page, "/nuutslal");
+  await page.getByRole("button", { name: "Хариултаа устгах" }).click();
+  await expect(page.locator("main").getByRole("status")).toBeFocused();
+});
+
+test("trying again keeps the focus on the page", async ({ page }) => {
+  await page.route("**/api/v1/match", (route) => route.abort());
+  await withAnswers(page, "/ur-dun");
+  await page.getByRole("button", { name: "Дахин оролдох" }).click();
+
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+});
+
+for (const path of ["/", "/asuulga", "/ur-dun", "/argachlal", "/nuutslal"]) {
+  test(`${path} fits 320 px, which is 1280 px at 400 % zoom`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await withAnswers(page, path);
+    await page.waitForLoadState("networkidle");
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+}
+
+test("on a narrow screen the gaps of the worked example can be reached", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/argachlal");
+  const region = page.getByRole("region", { name: /Нэр дэвшигч Д-тэй/ });
+  await region.focus();
+
+  await region.evaluate((element) => element.scrollTo({ left: 1000, behavior: "instant" }));
+
+  await expect(region.getByRole("cell", { name: "2", exact: true })).toBeInViewport({ ratio: 1 });
+});
+
+test("print shows the finished story, in landscape too", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await page.emulateMedia({ media: "print" });
+
+  const parts = page.locator(".story-stage [data-part]");
+  const opacities = await parts.evaluateAll((all) => all.map((e) => getComputedStyle(e).opacity));
+  expect(new Set(opacities)).toEqual(new Set(["1"]));
+  const colours = page.locator(".graphic").first();
+  await expect(colours).toHaveCSS("print-color-adjust", "exact");
+});
+
+test("the line and its points exist in high contrast mode", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
+  await withAnswers(page, "/ur-dun");
+  await expect(page.getByRole("article")).toHaveCount(6);
+
+  const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const fills = await page
+    .locator(".graphic .fill")
+    .evaluateAll((all) => all.map((element) => getComputedStyle(element).backgroundColor));
+  expect(fills.length).toBeGreaterThan(10);
+  expect(fills).not.toContain(background);
+  await expect(page.locator(".graphic .outlined").first()).toHaveCSS("outline-style", "solid");
+});
+
+test("an unknown address has its own title", async ({ page }) => {
+  await page.goto("/baihgui-huudas");
+
+  await expect(page).toHaveTitle(/^Ийм хуудас алга/);
+});
+
+test("the last step says when answers are missing and shows where to add them", async ({
+  page,
+}) => {
+  await openQuestionnaire(page);
+  await answerAll(page, Object.fromEntries(Object.entries(EXAMPLE).slice(0, 5)));
+
+  await expect(page.getByText(/дор хаяж 6 асуултын хариулт хэрэгтэй.*5 асуултад/)).toBeVisible();
+  await expect(page.locator("details")).toHaveAttribute("open");
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  for (const path of ["/asuulga", "/ur-dun"]) {
+    test(`${path} says why nothing happens`, async ({ page }) => {
+      await page.goto(path);
+
+      await expect(page.getByText(/Асуулга ажиллахад JavaScript хэрэгтэй/)).toBeVisible();
+      await expect(page.getByText("Нийцлийг тооцож байна")).toHaveCount(0);
+    });
+  }
+});

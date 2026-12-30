@@ -18,8 +18,9 @@ export interface CandidateResult {
   compared: number;
   few_compared: boolean;
   topics: TopicResult[];
-  closest_topic: string | null;
-  farthest_topic: string | null;
+  /** Every topic with the highest percentage. Empty when all topics are equal. */
+  closest_topics: string[];
+  farthest_topics: string[];
   missing_important_topics: string[];
   questions: QuestionResult[];
 }

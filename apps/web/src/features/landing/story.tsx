@@ -45,10 +45,10 @@ export function Story() {
         <ol className="story-steps">
           {text.steps.map((step, index) => (
             <li key={step.title}>
-              <h3 className="text-heading">
-                {index + 1}. {step.title}
+              <h3 className="text-subtitle">
+                <span className="text-brand">{index + 1}.</span> {step.title}
               </h3>
-              <p className="mt-2 max-w-[30rem]">{step.text}</p>
+              <p className="mt-2 max-w-[30rem] lg:mt-3 lg:text-lead">{step.text}</p>
             </li>
           ))}
         </ol>

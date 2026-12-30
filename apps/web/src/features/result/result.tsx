@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { type ReactNode, useState } from "react";
 import { Button, ButtonLink } from "@/components/button";
 import {
@@ -11,51 +12,79 @@ import {
 import type { MatchResponse } from "@/lib/api/gen/models";
 import { format, messages } from "@/lib/messages";
 import { CandidateCard } from "./candidate-card";
-import { useMatch } from "./use-match";
+import { type MatchState, useMatch } from "./use-match";
 
 const text = messages.result;
 const errors = messages.errors;
 const byName = new Intl.Collator("mn");
 
-export function Result() {
-  const hydrated = useHydrated();
-  const answers = useAnswers();
-  if (!hydrated) return <Loading />;
-  if (Object.keys(answers.answers).length === 0) {
-    return (
-      <Notice text={errors.empty}>
-        <ButtonLink href="/asuulga">{messages.nav.start}</ButtonLink>
-      </Notice>
-    );
-  }
-  return <Matched answers={answers} />;
+/** The button that was pressed disappears with the result. The title of the page takes the focus. */
+const focusTitle = () => document.getElementById("title")?.focus();
+
+interface View {
+  message: string;
+  action?: ReactNode;
+  result?: MatchResponse;
 }
 
-function Matched({ answers }: { answers: Answers }) {
-  const [state, retry] = useMatch(answers);
-  if (state.kind === "loading") return <Loading />;
+function describe(state: MatchState, retry: () => void): View {
+  if (state.kind === "loading") return { message: text.loading };
   if (state.kind === "failed") {
-    return state.reason === "changed" ? (
-      <Notice text={errors.changed}>
-        <Button onClick={() => window.location.reload()}>{errors.reload}</Button>
-      </Notice>
-    ) : (
-      <Notice text={errors.unavailable}>
-        <Button onClick={retry}>{errors.retry}</Button>
-      </Notice>
-    );
+    return state.reason === "changed"
+      ? {
+          message: errors.changed,
+          action: <Button onClick={() => window.location.reload()}>{errors.reload}</Button>,
+        }
+      : { message: errors.unavailable, action: <Button onClick={retry}>{errors.retry}</Button> };
   }
   const { result } = state;
   if (result.status === "insufficient_answers") {
-    return (
-      <Notice
-        text={format(errors.tooFew, { required: result.required, answered: result.answered })}
-      >
-        <ButtonLink href="/asuulga">{errors.toQuestions}</ButtonLink>
-      </Notice>
-    );
+    return {
+      message: format(errors.tooFew, { required: result.required, answered: result.answered }),
+      action: <ButtonLink href="/asuulga">{errors.toQuestions}</ButtonLink>,
+    };
   }
-  return <Candidates result={result} answers={answers.answers} />;
+  return { message: format(text.ready, { count: result.candidates.length }), result };
+}
+
+export function Result() {
+  const hydrated = useHydrated();
+  const answers = useAnswers();
+  const empty = Object.keys(answers.answers).length === 0;
+  const [state, retry] = useMatch(empty ? null : answers);
+
+  let view: View;
+  if (!hydrated) view = { message: "" };
+  else if (empty) {
+    view = {
+      message: errors.empty,
+      action: <ButtonLink href="/asuulga">{messages.nav.start}</ButtonLink>,
+    };
+  } else {
+    view = describe(state, () => {
+      retry();
+      focusTitle();
+    });
+  }
+  const { message, action, result } = view;
+
+  return (
+    <>
+      <div
+        className={cn(
+          !result && "mt-8 max-w-reading",
+          action && "rounded-panel bg-white p-6 shadow-card",
+        )}
+      >
+        {/* Always the same element: screen readers announce a change of text, not a new element. */}
+        <p role="status" className={result ? "sr-only" : "text-pretty"}>
+          {message}
+        </p>
+        {action && <div className="mt-5">{action}</div>}
+      </div>
+      {result && <Candidates result={result} answers={answers.answers} />}
+    </>
+  );
 }
 
 function Candidates({ result, answers }: { result: MatchResponse; answers: Answers["answers"] }) {
@@ -70,7 +99,9 @@ function Candidates({ result, answers }: { result: MatchResponse; answers: Answe
   return (
     <>
       <fieldset className="mt-8 flex flex-wrap items-center gap-2">
-        <legend className="float-left mr-2 text-muted-ink">{text.order}</legend>
+        <legend className="contents">
+          <span className="mr-2 w-full text-muted-ink sm:w-auto">{text.order}</span>
+        </legend>
         {(["match", "name"] as const).map((value) => (
           <label
             key={value}
@@ -105,7 +136,13 @@ function Candidates({ result, answers }: { result: MatchResponse; answers: Answe
         <ButtonLink look="quiet" href="/asuulga">
           {text.edit}
         </ButtonLink>
-        <Button look="quiet" onClick={clearAnswers}>
+        <Button
+          look="quiet"
+          onClick={() => {
+            clearAnswers();
+            focusTitle();
+          }}
+        >
           {text.clear}
         </Button>
         <ButtonLink look="quiet" href="/argachlal">
@@ -113,24 +150,5 @@ function Candidates({ result, answers }: { result: MatchResponse; answers: Answe
         </ButtonLink>
       </div>
     </>
-  );
-}
-
-function Loading() {
-  return (
-    <p role="status" className="mt-10 text-muted-ink">
-      {text.loading}
-    </p>
-  );
-}
-
-function Notice({ text, children }: { text: string; children: ReactNode }) {
-  return (
-    <div className="mt-8 max-w-reading rounded-panel bg-white p-6 shadow-card">
-      <p role="status" className="text-pretty">
-        {text}
-      </p>
-      <div className="mt-5">{children}</div>
-    </div>
   );
 }

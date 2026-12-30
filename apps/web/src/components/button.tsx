@@ -7,8 +7,9 @@ const look = {
   quiet: "text-brand hover:bg-brand-soft active:bg-brand-soft",
 } as const;
 
+// The transparent border is what high contrast modes draw as the edge of a button.
 const base =
-  "inline-flex min-h-12 items-center justify-center rounded-control px-5 text-center font-semibold leading-tight transition-colors duration-120 disabled:opacity-60";
+  "inline-flex min-h-12 items-center justify-center rounded-control border border-transparent px-5 text-center font-semibold leading-tight transition-colors duration-120 disabled:opacity-60";
 
 type Look = { look?: keyof typeof look };
 

@@ -30,13 +30,13 @@ export function FivePoint({
   const gap = you !== null && candidate !== null ? Math.abs(you - candidate) : 0;
   const same = you !== null && you === candidate;
   return (
-    <div aria-hidden="true" className={cn("relative mx-3 h-20", className)}>
+    <div aria-hidden="true" className={cn("graphic relative mx-3 h-20", className)}>
       <div data-part="scale" className="absolute inset-0">
-        <div className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-control/45" />
+        <div className="fill absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-control/45" />
         {TICKS.map((left) => (
           <div
             key={left}
-            className="absolute top-1/2 size-2 -translate-1/2 rounded-full bg-white ring-2 ring-control/70"
+            className="outlined absolute top-1/2 size-2 -translate-1/2 rounded-full bg-white ring-2 ring-control/70"
             style={{ left: `${left}%` }}
           />
         ))}
@@ -44,7 +44,7 @@ export function FivePoint({
       {you !== null && candidate !== null && gap > 0 && (
         <div
           data-part="line"
-          className="absolute top-1/2 h-1 -translate-y-1/2 bg-brand-line"
+          className="fill absolute top-1/2 h-1 -translate-y-1/2 bg-brand-line"
           style={{
             left: place(Math.min(you, candidate) as StanceValue),
             width: `${gap * 25}%`,
@@ -54,7 +54,7 @@ export function FivePoint({
       )}
       {candidate !== null && (
         <div data-part="candidate" className="absolute top-1/2" style={{ left: place(candidate) }}>
-          <div className="size-5 -translate-1/2 rounded-full bg-brand" />
+          <div className="fill size-5 -translate-1/2 rounded-full bg-brand" />
           {candidateLabel && (
             <span
               className={cn(
@@ -72,7 +72,7 @@ export function FivePoint({
         <div data-part="you" className="absolute top-1/2" style={{ left: place(you) }}>
           <div
             className={cn(
-              "-translate-1/2 rounded-full ring-3 ring-ink",
+              "outlined -translate-1/2 rounded-full ring-3 ring-ink",
               same ? "size-7" : "size-4 bg-white",
             )}
           />

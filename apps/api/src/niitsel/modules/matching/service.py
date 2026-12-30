@@ -76,13 +76,20 @@ class MatchManager:
             )
             for candidate in repository.all_candidates(self._session)
         ]
-        matches.sort(key=lambda pair: (_closeness(pair[1]), mongolian_sort_key(pair[0].name)))
-        shown = iter(percents([match.score for _, match in matches if match.score is not None]))
+        scores = [match.score for _, match in matches if match.score is not None]
+        shown = dict(zip(scores, percents(scores), strict=True))
+        # By the number on the page and then by name, so that no hidden digit decides the order.
+        matches.sort(
+            key=lambda pair: (
+                _descending(shown.get(pair[1].score)),
+                mongolian_sort_key(pair[0].name),
+            )
+        )
         response.candidates = [
             _result(
                 candidate,
                 match,
-                next(shown) if match.score is not None else None,
+                shown.get(match.score),
                 topic_of,
                 answers,
                 stances[candidate.id],
@@ -93,9 +100,9 @@ class MatchManager:
         return response
 
 
-def _closeness(match: CandidateMatch) -> tuple[bool, Fraction]:
+def _descending(shown_percent: str | None) -> tuple[bool, Fraction]:
     """Closest first; candidates without a percentage last."""
-    return (match.score is None, -match.score if match.score is not None else Fraction(0))
+    return (shown_percent is None, -Fraction(shown_percent or 0))
 
 
 def _result(
@@ -107,11 +114,9 @@ def _result(
     stances: Mapping[str, Stance],
     importance: Mapping[str, Importance],
 ) -> CandidateResult:
-    known = {code: topic.score for code, topic in match.topics.items() if topic.score is not None}
-    closest = max(known, key=known.__getitem__, default=None)
-    farthest = min(known, key=known.__getitem__, default=None)
-    if closest is not None and farthest is not None and known[closest] == known[farthest]:
-        closest = farthest = None
+    shown = {code: percent(t.score) for code, t in match.topics.items() if t.score is not None}
+    highest = max(shown.values(), key=int, default=None)
+    lowest = min(shown.values(), key=int, default=None)
     answered_topics = {topic_of[question] for question in answers}
     return CandidateResult(
         code=candidate.code,
@@ -124,12 +129,13 @@ def _result(
             TopicResult(
                 topic=code,
                 compared=topic.compared,
-                percent=percent(topic.score) if topic.score is not None else None,
+                percent=shown.get(code),
             )
             for code, topic in match.topics.items()
         ],
-        closest_topic=closest,
-        farthest_topic=farthest,
+        # Every topic with that percentage: naming one of several equal ones would be a preference.
+        closest_topics=[c for c, value in shown.items() if value == highest != lowest],
+        farthest_topics=[c for c, value in shown.items() if value == lowest != highest],
         missing_important_topics=[
             code
             for code, topic in match.topics.items()

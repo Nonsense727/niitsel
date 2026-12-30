@@ -16,6 +16,8 @@ The match must be explainable to a visitor in one sentence and checkable by hand
 
 The third option. The formula, limits and worked numbers are in [methodology.md](../methodology.md). Scores are exact fractions and are rounded once, in the API.
 
+The Swiss smartvote used Euclidean distance until 2025 and then moved to the same difference with the same weights, 2, 1 and 0.5 ([method description, 2026-01-13](https://blog.smartvote.ch/wp-content/uploads/2026/01/sv25_Wahlempfehlung_de-city-block.pdf)).
+
 A stance we do not have is left out and shown as missing. OpenVAA counts it as full disagreement; here the gap is in our data, not a refusal by the candidate.
 
 ## Consequences

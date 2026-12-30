@@ -15,7 +15,11 @@ const { tool_input: input = {} } = JSON.parse(raw);
 if (input.command) {
   // Drop quoted commit messages, so that text about a flag is not read as a flag.
   const command = input.command.replace(/\s-m\s+("(?:[^"\\]|\\.)*"|'[^']*')/g, " ");
-  if (/\bgit\b[^\n;|&]*\s--no-verify\b/.test(command)) {
+  // `-n` is the short form, also inside a group such as `-an`. `--no-edit` and `--amend` are fine.
+  if (
+    /\bgit\b[^\n;|&]*\s--no-verify\b/.test(command) ||
+    /\bgit\b[^\n;|&]*\bcommit\b[^\n;|&]*\s-[a-zA-Z]*n[a-zA-Z]*(?=\s|$)/.test(command)
+  ) {
     block("fix the failing git hook instead of skipping it.");
   }
   if (/\bgit\b[^\n;|&]*\bpush\b[^\n;|&]*\s(-f|--force[\w-]*|--mirror)(?=\s|=|$)/.test(command)) {

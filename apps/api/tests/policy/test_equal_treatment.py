@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from helpers import body
+from helpers import ORDER, body
 from niitsel.db.models import Candidate, Party
 
 
@@ -65,6 +65,45 @@ def test_equal_scores_are_ordered_by_name_only(client: TestClient, db: Session) 
         by_score.setdefault(result["percent"], []).append(result["name"])
 
     assert all(names == sorted(names) for names in by_score.values())
+
+
+def test_candidates_who_look_equal_are_in_the_order_of_their_names(client: TestClient) -> None:
+    """83/108 and 10/13 both show 76.9. The hidden difference may not decide the order."""
+    values = dict.fromkeys(ORDER) | {
+        "income-tax": 2,
+        "food-price-cap": 1,
+        "company-shares": 1,
+        "child-benefit": 2,
+        "livestock-tax": -2,
+        "elect-governors": 0,
+        "dual-mandate": 0,
+        "district-seats": -1,
+    }
+    payload = body(list(values.values()), economy="high", governance="high", social="low")
+
+    names = [c["name"] for c in candidates(client, payload) if c["percent"] == "76.9"]
+
+    assert names == ["Нэр дэвшигч В", "Нэр дэвшигч Д"]
+
+
+def test_the_order_follows_the_number_on_the_page(client: TestClient) -> None:
+    """59.48 and 59.52: equal with one decimal, but the page shows 59 and 60."""
+    values = [-1, 1, -1, 0, 0, 0, 0, None, -2, 1, -1, -2]
+    payload = body(values, social="low", environment="high", governance="high")
+
+    shown = [(c["name"], c["percent"]) for c in candidates(client, payload)]
+
+    assert shown.index(("Нэр дэвшигч Г", "60")) < shown.index(("Нэр дэвшигч А", "59"))
+
+
+def test_every_equally_close_topic_is_named(client: TestClient) -> None:
+    for result in candidates(client, body()):
+        shown = {t["topic"]: int(t["percent"]) for t in result["topics"] if t["percent"]}
+        differ = len(set(shown.values())) > 1
+        extreme = {pick(shown.values()) if differ else None for pick in (min, max)}
+
+        named = result["closest_topics"] + result["farthest_topics"]
+        assert sorted(named) == sorted(topic for topic, value in shown.items() if value in extreme)
 
 
 def test_the_same_answers_give_the_same_result(client: TestClient) -> None:

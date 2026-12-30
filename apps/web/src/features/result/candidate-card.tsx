@@ -61,7 +61,7 @@ export function CandidateCard({ candidate, answered, answers }: Props) {
               <dd className="flex-none text-sm font-semibold tabular-nums">
                 {topic.percent === null ? (
                   <span className="font-normal text-muted-ink">
-                    {topic.compared === 0 ? text.topicMissing : text.noPercent}
+                    {topic.compared === 0 ? text.topicNotCompared : text.topicNoPercent}
                   </span>
                 ) : (
                   `${topic.percent}%`
@@ -88,29 +88,33 @@ export function CandidateCard({ candidate, answered, answers }: Props) {
   );
 }
 
-function explain({ percent, closest_topic, farthest_topic }: CandidateResult): string {
+function explain({ percent, closest_topics, farthest_topics }: CandidateResult): string {
   if (percent === null) return text.noPercentText;
-  if (closest_topic === null || farthest_topic === null) return text.explanationEqual;
+  if (closest_topics.length === 0) return text.explanationEqual;
   return format(text.explanation, {
-    closest: topicName(closest_topic),
-    farthest: topicName(farthest_topic),
+    closest: namesOf(closest_topics),
+    farthest: namesOf(farthest_topics),
   });
+}
+
+function namesOf(topics: string[]): string {
+  return topics.map((topic) => format(text.topicName, { topic: topicName(topic) })).join(", ");
 }
 
 /** A dot on the same line for everyone. Never a filled bar: a bar reads as a race. */
 function MatchLine({ percent }: { percent: string | null }) {
   return (
-    <div aria-hidden="true" className="relative mx-2.5 h-5">
+    <div aria-hidden="true" className="graphic relative mx-2.5 h-5">
       <div
         className={
           percent === null
             ? "absolute inset-x-0 top-1/2 border-t-2 border-dashed border-control/70"
-            : "absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-control/45"
+            : "fill absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-control/45"
         }
       />
       {percent !== null && (
         <div
-          className="absolute top-1/2 size-5 -translate-1/2 rounded-full bg-brand"
+          className="fill absolute top-1/2 size-5 -translate-1/2 rounded-full bg-brand"
           style={{ left: `${percent}%` }}
         />
       )}

@@ -29,8 +29,8 @@ test("answers from the landing page continue in the questionnaire", async ({ pag
   await answer(page, "skip");
   await page.getByLabel("Санал нийлэхгүй", { exact: true }).check();
   await page.getByRole("button", { name: "Дараах" }).click();
-  await expect(page.getByText("2 хариулт бэлэн боллоо.")).toBeVisible();
-  await expect(page.getByText(/үлдсэн 9 асуулт/)).toBeVisible();
+  await expect(page.getByText("Та 2 асуултад хариуллаа.")).toBeVisible();
+  await expect(page.getByText(/Өөр 9 асуулт үлдлээ/)).toBeVisible();
 
   await page.getByRole("link", { name: "Үргэлжлүүлэх" }).click();
 

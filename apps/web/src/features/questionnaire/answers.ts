@@ -94,6 +94,16 @@ export function clearAnswers() {
   write(EMPTY);
 }
 
+if (typeof window !== "undefined") {
+  // A page that returns from the back-forward cache still has the answers it had when it was left.
+  // They may have been deleted since, on another page of this tab.
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    loaded = false;
+    for (const listener of listeners) listener();
+  });
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -111,6 +121,13 @@ export function useHydrated(): boolean {
     () => true,
     () => false,
   );
+}
+
+/** How many questions have an answer, and how many need one (docs/methodology.md, rule 1). */
+export function coverage(answers: Answers["answers"]) {
+  const answered = Object.values(answers).filter((answer) => answer !== "skipped").length;
+  const required = Math.ceil(questionnaire.questions.length / 2);
+  return { answered, required, enough: answered >= required };
 }
 
 /** Position of the first question without an answer; the number of questions when none is left. */
