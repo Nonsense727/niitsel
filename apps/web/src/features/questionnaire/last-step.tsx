@@ -44,12 +44,12 @@ export function LastStep({ answers, importance, listOpen, onBack, onEdit, onDone
         {questionnaire.topics.map((topic) => (
           <fieldset
             key={topic.code}
-            className="grid gap-x-6 gap-y-2 py-4 sm:grid-cols-[minmax(0,1fr)_20rem] sm:items-center"
+            className="grid grid-cols-1 gap-x-6 gap-y-2 py-4 sm:grid-cols-[minmax(0,1fr)_20rem] sm:items-center"
           >
             <legend className="contents">
               <span className="leading-snug font-semibold">{topic.name}</span>
             </legend>
-            <div className="-ml-3 flex sm:ml-0 sm:grid sm:grid-cols-3 sm:gap-2">
+            <div className="-ml-3 flex flex-wrap sm:ml-0 sm:grid sm:grid-cols-3 sm:gap-2">
               {LEVELS.map((level) => (
                 <label
                   key={level}
@@ -74,7 +74,7 @@ export function LastStep({ answers, importance, listOpen, onBack, onEdit, onDone
         <p className="pb-4 text-notice">{format(messages.errors.tooFew, { answered, required })}</p>
       )}
       <details open={listOpen || !enough} className="border-y border-line">
-        <summary className="disclosure font-semibold text-brand">{text.review}</summary>
+        <summary className="disclosure font-semibold">{text.review}</summary>
         <ol className="-mx-3 pb-3">
           {questionnaire.questions.map((question, position) => (
             <li key={question.code}>

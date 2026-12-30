@@ -65,13 +65,13 @@ test("the result page is accessible with all details open", async ({ page }) => 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 
-test("Mongolian letters and the tugrik sign come from the page's own fonts", async ({ page }) => {
+test("Mongolian letters come from the page's own font", async ({ page }) => {
   await page.goto("/argachlal");
   await page.evaluate(() => {
     for (const tag of ["h1", "p"]) {
       const element = document.createElement(tag);
       element.id = `letters-${tag}`;
-      element.textContent = "Өө Үү Ёё Йй ₮";
+      element.textContent = "Өө Үү Ёё Йй «−×»";
       document.querySelector("main")?.prepend(element);
     }
   });
@@ -81,15 +81,11 @@ test("Mongolian letters and the tugrik sign come from the page's own fonts", asy
   await devtools.send("DOM.enable");
   await devtools.send("CSS.enable");
   const { root } = await devtools.send("DOM.getDocument");
-  for (const [selector, family] of [
-    ["#letters-h1", "Manrope"],
-    ["#letters-p", "Inter"],
-  ] as const) {
+  for (const selector of ["#letters-h1", "#letters-p"]) {
     const { nodeId } = await devtools.send("DOM.querySelector", { nodeId: root.nodeId, selector });
     const { fonts } = await devtools.send("CSS.getPlatformFontsForNode", { nodeId });
-    // A variable font reports the name of its first instance, such as "Manrope ExtraLight".
-    expect(fonts.map((font) => [font.familyName.split(" ")[0], font.isCustomFont])).toEqual([
-      [family, true],
+    expect(fonts.map((font) => [font.familyName, font.isCustomFont])).toEqual([
+      ["Golos Text", true],
     ]);
   }
 });

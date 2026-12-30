@@ -118,7 +118,7 @@ function Candidates({ result, answers }: { result: MatchResponse; answers: Answe
           </label>
         ))}
       </fieldset>
-      <ol className="mt-5 grid gap-4">
+      <ol className="mt-5 grid grid-cols-1 gap-4">
         {candidates.map((candidate) => (
           <CandidateCard
             key={candidate.code}

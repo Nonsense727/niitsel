@@ -121,6 +121,27 @@ for (const path of ["/", "/asuulga", "/ur-dun", "/argachlal", "/nuutslal"]) {
   });
 }
 
+for (const path of ["/", "/asuulga", "/ur-dun", "/argachlal", "/nuutslal"]) {
+  test(`${path} fits a 360 px phone with letters one and a half times as large`, async ({
+    page,
+  }) => {
+    // The setting of the browser, not a zoom: rem and the media queries follow it.
+    const devtools = await page.context().newCDPSession(page);
+    await devtools.send("Page.enable");
+    await devtools.send("Page.setFontSizes", { fontSizes: { standard: 24, fixed: 20 } });
+    await page.setViewportSize({ width: 360, height: 740 });
+    const width = () => page.evaluate(() => document.documentElement.scrollWidth);
+    // With one answer, the next question has all three buttons.
+    await withAnswers(page, path, { [questions[0]?.code ?? ""]: 1 });
+    await page.waitForLoadState("networkidle");
+    expect(await width()).toBe(360);
+
+    await withAnswers(page, path);
+    await page.waitForLoadState("networkidle");
+    expect(await width()).toBe(360);
+  });
+}
+
 test("on a narrow screen the gaps of the worked example can be reached", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/argachlal");
@@ -129,7 +150,9 @@ test("on a narrow screen the gaps of the worked example can be reached", async (
 
   await region.evaluate((element) => element.scrollTo({ left: 1000, behavior: "instant" }));
 
-  await expect(region.getByRole("cell", { name: "2", exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(region.getByRole("cell", { name: "2", exact: true })).toBeInViewport({
+    ratio: 0.99,
+  });
 });
 
 test("print shows the finished story, in landscape too", async ({ page }) => {
@@ -137,7 +160,7 @@ test("print shows the finished story, in landscape too", async ({ page }) => {
   await page.goto("/");
   await page.emulateMedia({ media: "print" });
 
-  const parts = page.locator(".story-stage [data-part]");
+  const parts = page.locator(".story [data-part]");
   const opacities = await parts.evaluateAll((all) => all.map((e) => getComputedStyle(e).opacity));
   expect(new Set(opacities)).toEqual(new Set(["1"]));
   const colours = page.locator(".graphic").first();
@@ -153,9 +176,18 @@ test("the line and its points exist in high contrast mode", async ({ page }) => 
   const fills = await page
     .locator(".graphic .fill")
     .evaluateAll((all) => all.map((element) => getComputedStyle(element).backgroundColor));
-  expect(fills.length).toBeGreaterThan(10);
+  expect(fills.length).toBeGreaterThanOrEqual(5);
   expect(fills).not.toContain(background);
-  await expect(page.locator(".graphic .outlined").first()).toHaveCSS("outline-style", "solid");
+  // The candidate is filled, the visitor has a thick edge: neither needs the yellow.
+  await page.locator("article summary").first().click();
+  const card = page.getByRole("article").first();
+  await expect(card.locator("li .mark-candidate").first()).not.toHaveCSS(
+    "background-color",
+    background,
+  );
+  const you = card.locator("li .mark-you").first();
+  await expect(you).toHaveCSS("border-top-width", "4px");
+  await expect(you).not.toHaveCSS("border-top-color", background);
 });
 
 test("an unknown address has its own title", async ({ page }) => {

@@ -1,16 +1,23 @@
 "use client";
 
+import { cn } from "cn";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import type { Question } from "@/lib/api/gen/models";
 import { messages } from "@/lib/messages";
 import { type Answer, type StanceValue, VALUES } from "./answers";
-import { topicName } from "./content";
 
 const text = messages.question;
 
+/** The five places: a list on a phone, side by side in a card, and as large as the page allows. */
+export const SCALE = "grid gap-1 @min-[26rem]:grid-cols-5 @min-[26rem]:gap-0";
+export const PLACE =
+  "relative flex min-h-12 items-center gap-3 rounded-control px-3 leading-tight @min-[26rem]:min-h-24 @min-[26rem]:flex-col @min-[26rem]:justify-start @min-[26rem]:gap-2 @min-[26rem]:px-1 @min-[26rem]:pt-4 @min-[26rem]:text-center @min-[26rem]:text-micro @min-[56rem]:min-h-28 @min-[56rem]:gap-4 @min-[56rem]:text-base";
+
 interface Props {
   question: Question;
+  /** Left out where the question stands alone. */
+  topic?: string;
   progress: string;
   answer: Answer | undefined;
   /** Moves the focus to the question, for people who do not see that it changed. */
@@ -55,14 +62,16 @@ export function QuestionCard(props: Props) {
     <form
       method="dialog"
       autoComplete="off"
-      className="@container"
+      className="@container relative"
       onSubmit={(event) => {
         event.preventDefault();
         if (typeof answer === "number") props.onNext();
         else setReminder(true);
       }}
     >
-      <p className="text-micro font-semibold text-muted-ink">{props.progress}</p>
+      <p className="text-micro font-semibold text-muted-ink @min-[56rem]:absolute @min-[56rem]:top-2.5 @min-[56rem]:right-0">
+        {props.progress}
+      </p>
       <fieldset
         ref={fieldset}
         tabIndex={-1}
@@ -70,18 +79,19 @@ export function QuestionCard(props: Props) {
         className={takesFocus ? "animate-question-in outline-none" : "outline-none"}
       >
         <legend className="contents">
-          <span className="mt-3 block text-sm text-muted-ink sm:mt-5">
-            {topicName(question.topic)}
-          </span>
-          <span className="mt-1 flex min-h-[4.05em] items-start font-display text-heading font-bold">
+          {props.topic && (
+            <span className="mt-3 block text-sm text-muted-ink sm:mt-5">{props.topic}</span>
+          )}
+          <span className="mt-1 flex min-h-[5.4em] max-w-[52rem] items-start font-display text-heading font-bold sm:min-h-[4.05em] @min-[56rem]:min-h-[2.5em] @min-[56rem]:text-subtitle">
             {question.text}
           </span>
         </legend>
-        <div className="scale mt-3 grid gap-1 sm:mt-5 @min-[26rem]:grid-cols-5 @min-[26rem]:gap-0">
+        <div className={cn("scale mt-3 sm:mt-5 @min-[56rem]:mt-9", SCALE)}>
           {VALUES.map((value) => (
             <label
               key={value}
-              className="scale-option relative flex min-h-12 cursor-pointer items-center gap-3 rounded-control px-3 leading-tight @min-[26rem]:min-h-28 @min-[26rem]:flex-col @min-[26rem]:justify-start @min-[26rem]:gap-2 @min-[26rem]:px-1 @min-[26rem]:pt-4 @min-[26rem]:text-center @min-[26rem]:text-micro"
+              data-you={messages.result.you}
+              className={cn("scale-option cursor-pointer", PLACE)}
             >
               <input
                 type="radio"
@@ -100,7 +110,8 @@ export function QuestionCard(props: Props) {
         {missing && text.chooseOrSkip}
         {answer === "skipped" && !missing && text.skipped}
       </p>
-      <div className="mt-2 flex items-center gap-1">
+      {/* With large text the main button gets a row of its own, above the two quiet ones. */}
+      <div className="mt-2 flex flex-wrap-reverse items-center gap-x-1 gap-y-2">
         {props.onBack && (
           <Button look="quiet" className="-ml-3 px-3" onClick={props.onBack}>
             {text.back}
@@ -108,12 +119,17 @@ export function QuestionCard(props: Props) {
         )}
         <Button
           look="quiet"
-          className={props.onBack ? "px-3" : "-ml-3 px-3"}
+          className={cn(!props.onBack && "-ml-3", "px-3 @min-[56rem]:ml-auto")}
           onClick={props.onSkip}
         >
           {text.skip}
         </Button>
-        <Button type="submit" className="ml-auto">
+        {/* Filled as soon as there is an answer to go on with. */}
+        <Button
+          type="submit"
+          look={typeof answer === "number" ? "primary" : "outline"}
+          className="ml-auto @min-[56rem]:ml-3"
+        >
           {props.nextLabel ?? text.next}
         </Button>
       </div>

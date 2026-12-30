@@ -11,13 +11,13 @@ export function SiteFooter() {
           aria-label={messages.nav.more}
           className="flex flex-wrap gap-x-6 sm:ml-auto sm:justify-end"
         >
-          <Link href="/argachlal" className="inline-flex min-h-11 items-center hover:text-brand">
+          <Link href="/argachlal" className="inline-flex min-h-11 items-center hover:underline">
             {messages.nav.method}
           </Link>
-          <Link href="/nuutslal" className="inline-flex min-h-11 items-center hover:text-brand">
+          <Link href="/nuutslal" className="inline-flex min-h-11 items-center hover:underline">
             {messages.nav.privacy}
           </Link>
-          <a href={links.code} className="inline-flex min-h-11 items-center hover:text-brand">
+          <a href={links.code} className="inline-flex min-h-11 items-center hover:underline">
             {messages.nav.code}
           </a>
         </nav>

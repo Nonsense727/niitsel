@@ -17,5 +17,5 @@ paths:
 - Answer scales are native radio buttons in a `fieldset`. Do not use the shadcn/ui `questionnaire`: it loops in development under Strict Mode (shadcn-ui/ui issue 13215).
 - Match percentages come rounded from the API. The web app never computes or rounds a match.
 - Motion: CSS only, inside `prefers-reduced-motion: no-preference` and `@supports (animation-timeline: view())`. See docs/design.md.
-- No analytics, tag, external font or third-party script. Fonts need the `latin-ext` and `cyrillic-ext` subsets.
+- No analytics, tag, external font or third-party script. The font needs the `cyrillic-ext` subset for Ө and Ү.
 - Every page works at 360 px and by keyboard, and has no axe violation.

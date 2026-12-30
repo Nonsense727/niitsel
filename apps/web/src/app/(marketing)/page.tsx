@@ -10,15 +10,19 @@ export default function LandingPage() {
   return (
     <>
       <section className="hero">
-        <div className="page grid gap-7 pt-7 pb-16 lg:grid-cols-[minmax(0,1fr)_31rem] lg:items-center lg:gap-16 lg:pt-18 lg:pb-24">
-          <div>
-            <h1 className="text-display">{text.title}</h1>
-            <p className="mt-4 max-w-[34rem] text-lead lg:mt-5">
-              {format(text.lead, { total: questionnaire.questions.length })}
-            </p>
-            <p className="mt-3 text-sm text-muted-ink lg:mt-4">{text.note}</p>
+        <div className="page pt-7 pb-14 lg:pt-12 lg:pb-20">
+          <div className="grid gap-4 lg:grid-cols-5 lg:items-end lg:gap-0">
+            <h1 className="text-hero lg:col-span-3">{text.title}</h1>
+            <div className="lg:col-span-2 lg:pb-2">
+              <p className="max-w-[34rem] text-lead">
+                {format(text.lead, { total: questionnaire.questions.length })}
+              </p>
+              <p className="mt-2 text-sm text-muted-ink">{text.note}</p>
+            </div>
           </div>
-          <HeroCard />
+          <div className="mt-8 lg:mt-16">
+            <HeroCard />
+          </div>
         </div>
       </section>
       <Story />

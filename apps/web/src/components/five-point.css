@@ -1,0 +1,131 @@
+/*
+ * The five-point line has one drawing everywhere: under a question, in the story, in a result.
+ * A place is a circle. The visitor makes its edge thick and the candidate fills it with the yellow
+ * of the tape, so on the same place the two fit together. The gap between them is a piece of tape.
+ */
+.mark {
+  flex: none;
+  width: var(--mark);
+  height: var(--mark);
+  border: 2px solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-white);
+}
+.mark-you {
+  border-width: calc(var(--mark) * 0.2);
+}
+/* An empty place where nothing can be chosen. Takes the same room as the others. */
+.mark-dot {
+  --dot: max(0.5rem, var(--mark) * 0.27);
+  width: var(--dot);
+  height: var(--dot);
+  margin: calc((var(--mark) - var(--dot)) / 2);
+}
+.mark-candidate {
+  background: var(--color-tape);
+}
+.tape {
+  height: 0.375rem;
+  border: solid var(--color-ink);
+  border-width: 1.5px 0;
+  background: var(--color-tape);
+}
+
+/* Small: the empty places are dots, the candidate is named above the line, the visitor below. */
+.five-point {
+  --mark: 1.25rem;
+  position: relative;
+  height: 5rem;
+  margin-inline: 0.75rem;
+}
+.five-point > * {
+  position: absolute;
+  top: 50%;
+}
+.five-point > .axis {
+  inset-inline: 0;
+  height: 2px;
+  translate: 0 -50%;
+  background: color-mix(in srgb, var(--color-control) 45%, transparent);
+}
+.five-point > .tape {
+  translate: 0 -50%;
+}
+/* No size: the mark and the name are placed around this point. */
+.five-point > .point {
+  width: 0;
+  height: 0;
+}
+.five-point .mark {
+  translate: -50% -50%;
+}
+.five-point > .mark {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1.5px solid var(--color-control);
+}
+.five-point[data-same] .mark-you {
+  background: none;
+}
+.five-point .name {
+  position: absolute;
+  left: 0;
+  font-weight: 600;
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  white-space: nowrap;
+  translate: -50% 0;
+}
+.five-point .name[data-edge="start"] {
+  left: calc(var(--mark) / -2);
+  translate: 0 0;
+}
+.five-point .name[data-edge="end"] {
+  right: calc(var(--mark) / -2);
+  left: auto;
+  translate: 0 0;
+}
+.five-point [data-part="candidate"] .name {
+  bottom: calc(var(--mark) / 2 + 0.25rem);
+}
+.five-point [data-part="you"] .name {
+  top: calc(var(--mark) / 2 + 0.25rem);
+}
+
+/* Large: exactly the line of a question that fills the page. Every name stands above its place. */
+@media (min-width: 64rem) {
+  .five-point[data-large] {
+    --mark: 2.75rem;
+    height: var(--mark);
+  }
+  .five-point[data-large] > .axis {
+    background: var(--color-ink);
+  }
+  .five-point[data-large] > .mark {
+    width: var(--mark);
+    height: var(--mark);
+    border: 2px solid var(--color-ink);
+  }
+  .five-point[data-large] > .tape {
+    height: 1.125rem;
+    border-width: 2px 0;
+    background:
+      linear-gradient(90deg, var(--color-ink) 1px, transparent 1px) 0 100% /
+      calc(100% / var(--gap) / 10) 45% repeat-x var(--color-tape);
+  }
+  .five-point[data-large] .name {
+    right: auto;
+    left: 0;
+    padding-inline: 0.5rem;
+    font-size: var(--text-sm);
+    line-height: 1.25rem;
+    translate: -50% 0;
+  }
+  .five-point[data-large] [data-part] .name {
+    top: auto;
+    bottom: calc(var(--mark) / 2 + 0.375rem);
+  }
+  .five-point[data-large][data-same] [data-part="candidate"] .name {
+    bottom: calc(var(--mark) / 2 + 1.625rem);
+  }
+}
