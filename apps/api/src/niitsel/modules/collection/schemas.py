@@ -1,4 +1,4 @@
-"""The list of sources: who publishes the documents we keep, and under which addresses."""
+"""The list of sources, and the record of a visit."""
 
 from collections import Counter
 from typing import Annotated, Literal, Self
@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 
 from pydantic import (
     AfterValidator,
+    AwareDatetime,
     BaseModel,
     ConfigDict,
     Field,
@@ -27,6 +28,17 @@ LOGIN_SITES = (
     "twitter.com",
     "x.com",
 )
+DOCUMENT_TYPES = {
+    "text/html": ".html",
+    "application/xhtml+xml": ".html",
+    "text/plain": ".txt",
+    "application/pdf": ".pdf",
+    "application/msword": ".doc",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+}
 _HTTP_URL = TypeAdapter(HttpUrl)
 
 
@@ -74,3 +86,23 @@ class SourceList(Strict):
         if twice := [name for name, times in Counter(names).items() if times > 1]:
             raise ValueError(f"listed twice: {', '.join(twice)}")
         return self
+
+
+type Outcome = Literal["new", "changed", "unchanged", "gone", "refused", "failed"]
+
+
+class Visit(Strict):
+    """What one address answered at one moment. Written once and never changed."""
+
+    source: Code
+    address: str
+    visited_at: AwareDatetime
+    outcome: Outcome
+    note: str = ""
+    final_address: str = ""
+    status: int | None = None
+    headers: dict[str, str] = {}
+    type: str = ""
+    size: int | None = None
+    sha256: str = ""
+    file: str = ""
