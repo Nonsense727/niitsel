@@ -16,9 +16,7 @@ export function FiveLevels() {
           key={level}
           className="relative flex items-center gap-3 sm:flex-col sm:gap-2 sm:text-center"
         >
-          <span className="grid size-6 flex-none place-items-center rounded-full bg-surface">
-            <span className="size-4 rounded-full border-2 border-control bg-white" />
-          </span>
+          <span className="mark mark-dot [--mark:1.5rem]" />
           <span className="w-7 flex-none font-semibold tabular-nums sm:w-auto">{shown[level]}</span>
           <span className="text-sm leading-tight">{messages.scale[level]}</span>
         </li>

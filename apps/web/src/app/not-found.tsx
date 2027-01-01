@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { ButtonLink } from "@/components/button";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { messages } from "@/lib/messages";
+
+export const metadata: Metadata = { title: messages.errors.notFoundTitle };
 
 export default function NotFound() {
   return (

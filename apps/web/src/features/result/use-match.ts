@@ -22,29 +22,34 @@ export function toRequest({ answers, importance }: Answers): MatchRequest {
   };
 }
 
-/** Sends the answers in the request body, once per change, and keeps the result in memory. */
-export function useMatch(answers: Answers): [MatchState, retry: () => void] {
+/** Sends the answers in the request body, once per change. Nothing is sent for null. */
+export function useMatch(answers: Answers | null): [MatchState, retry: () => void] {
   const [state, setState] = useState<MatchState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` repeats the request.
   useEffect(() => {
-    const leave = new AbortController();
+    if (answers === null) return;
+    let left = false;
+    // One controller for leaving and for the time limit: AbortSignal.any is missing in Safari 16.
+    const request = new AbortController();
+    const timer = setTimeout(() => request.abort(), 10_000);
     setState({ kind: "loading" });
-    match(toRequest(answers), {
-      cache: "no-store",
-      signal: AbortSignal.any([leave.signal, AbortSignal.timeout(10_000)]),
-    })
+    match(toRequest(answers), { cache: "no-store", signal: request.signal })
       .then((response) => {
-        if (leave.signal.aborted) return;
+        if (left) return;
         if (response.status === 200) setState({ kind: "done", result: response.data });
         else
           setState({ kind: "failed", reason: response.status === 409 ? "changed" : "unavailable" });
       })
       .catch(() => {
-        if (!leave.signal.aborted) setState({ kind: "failed", reason: "unavailable" });
-      });
-    return () => leave.abort();
+        if (!left) setState({ kind: "failed", reason: "unavailable" });
+      })
+      .finally(() => clearTimeout(timer));
+    return () => {
+      left = true;
+      request.abort();
+    };
   }, [answers, attempt]);
 
   return [state, () => setAttempt((count) => count + 1)];

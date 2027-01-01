@@ -1,60 +1,66 @@
 "use client";
 
 import { cn } from "cn";
-import Link from "next/link";
-import { useState, ViewTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, ButtonLink } from "@/components/button";
-import { FivePoint } from "@/components/five-point";
-import { type Answers, firstOpen, setAnswer, useAnswers } from "@/features/questionnaire/answers";
-import { questionnaire, topicName } from "@/features/questionnaire/content";
-import { QuestionCard } from "@/features/questionnaire/question-card";
+import { NoScript } from "@/components/no-script";
+import {
+  type Answer,
+  type Answers,
+  coverage,
+  firstOpen,
+  setAnswer,
+  useAnswers,
+  VALUES,
+} from "@/features/questionnaire/answers";
+import { questionnaire } from "@/features/questionnaire/content";
+import { OneClick } from "@/features/questionnaire/one-click";
+import { QuestionCard, SCALE } from "@/features/questionnaire/question-card";
 import { format, messages } from "@/lib/messages";
 
 const HERO = 3;
 const questions = questionnaire.questions.slice(0, HERO);
+/** One place with its answer. On the large line: the statement, the mark and the word in rows. */
+const ANSWER =
+  "relative flex min-h-9 items-center gap-3 px-3 py-1.5 leading-tight @min-[26rem]:flex-col @min-[26rem]:justify-start @min-[26rem]:gap-2 @min-[26rem]:px-1 @min-[26rem]:pt-4 @min-[26rem]:text-center @min-[26rem]:text-micro @min-[56rem]:row-span-3 @min-[56rem]:grid @min-[56rem]:grid-cols-1 @min-[56rem]:grid-rows-subgrid @min-[56rem]:justify-items-center @min-[56rem]:gap-2.5 @min-[56rem]:px-2 @min-[56rem]:py-0 @min-[56rem]:text-base";
 
 /** The real questionnaire, not a picture of it: the first three questions, answered in place. */
 export function HeroCard() {
   const { answers } = useAnswers();
   const [moved, setMoved] = useState<number | null>(null);
-  const position = moved ?? Math.min(firstOpen(answers), HERO);
+  const position = Math.min(moved ?? HERO, firstOpen(answers), HERO);
   const question = questions[position];
 
   return (
-    <ViewTransition name="question-card" share="morph" default="none">
-      {/* The height stays the same after the last question, so the page does not jump. */}
-      <div className="flex flex-col rounded-panel bg-white p-5 shadow-hero sm:p-7 lg:min-h-[27rem]">
-        {question ? (
-          <QuestionCard
-            key={question.code}
-            question={question}
-            progress={format(messages.question.progress, { current: position + 1, total: HERO })}
-            answer={answers[question.code]}
-            focusOnMount={moved !== null}
-            onAnswer={(value) => {
-              setMoved(position);
-              setAnswer(question.code, value);
-            }}
-            onSkip={() => {
-              setAnswer(question.code, "skipped");
-              setMoved(position + 1);
-            }}
-            onNext={() => setMoved(position + 1)}
-            onBack={position > 0 ? () => setMoved(position - 1) : undefined}
-          />
-        ) : (
-          <Ready answers={answers} onBack={() => setMoved(HERO - 1)} focus={moved !== null} />
-        )}
-        <noscript>
-          <p className="mt-4 border-t border-line pt-4 text-sm">
-            {messages.question.noScript}{" "}
-            <Link href="/argachlal" className="text-link">
-              {messages.nav.method}
-            </Link>
-          </p>
-        </noscript>
-      </div>
-    </ViewTransition>
+    // No frame: here the line belongs to the page. The usual height after the last question is
+    // reserved from the start, so the page does not jump.
+    <OneClick className="flex flex-col lg:min-h-[25rem]">
+      {question ? (
+        <QuestionCard
+          key={question.code}
+          question={question}
+          progress={format(messages.question.progress, {
+            current: position + 1,
+            total: questionnaire.questions.length,
+          })}
+          answer={answers[question.code]}
+          focusOnMount={moved !== null}
+          onAnswer={(value) => {
+            setMoved(position);
+            setAnswer(question.code, value);
+          }}
+          onSkip={() => {
+            setAnswer(question.code, "skipped");
+            setMoved(position + 1);
+          }}
+          onNext={() => setMoved(position + 1)}
+          onBack={position > 0 ? () => setMoved(position - 1) : undefined}
+        />
+      ) : (
+        <Ready answers={answers} onBack={() => setMoved(HERO - 1)} focus={moved !== null} />
+      )}
+      <NoScript />
+    </OneClick>
   );
 }
 
@@ -64,54 +70,87 @@ interface ReadyProps {
   focus: boolean;
 }
 
-/** The first answers as points on the line, and the way to the other questions. */
+/** The first answers, all on the line they were given on, and the way to the other questions. */
 function Ready({ answers, onBack, focus }: ReadyProps) {
   const text = messages.hero;
-  const answered = Object.values(answers).filter((answer) => answer !== "skipped").length;
+  const { answered, enough } = coverage(answers);
   const left = questionnaire.questions.length - Object.keys(answers).length;
+  const done = left === 0 && enough;
+  const heading = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (!focus) return;
+    heading.current?.focus({ preventScroll: true });
+    // The whole block, with the button that leads on.
+    heading.current?.parentElement?.scrollIntoView({ block: "nearest" });
+  }, [focus]);
   return (
-    <div
-      role="status"
-      tabIndex={-1}
-      ref={(element) => {
-        if (focus) element?.focus({ preventScroll: true });
-      }}
-      className={cn("my-auto outline-none", focus && "animate-question-in")}
-    >
-      <p className="font-display text-heading font-bold">
+    <div className={cn("@container my-auto", focus && "animate-question-in")}>
+      <p
+        ref={heading}
+        tabIndex={-1}
+        className="font-display text-heading font-bold outline-none lg:text-subtitle"
+      >
         {answered > 0 ? format(text.ready, { count: answered }) : text.readyNone}
       </p>
-      <dl className="mt-5 grid gap-4">
-        {questions.map(({ code, topic }) => {
-          const answer = answers[code];
-          return (
-            <div key={code} className="grid gap-2 sm:grid-cols-2 sm:items-center sm:gap-6">
-              <dt className="text-sm leading-snug text-muted-ink">{topicName(topic)}</dt>
-              <dd className="text-sm">
-                {typeof answer === "number" ? (
-                  <>
-                    <span className="sr-only">{messages.scale[`${answer}`]}</span>
-                    <FivePoint you={answer} youLabel="" candidate={null} className="h-6" />
-                  </>
-                ) : (
-                  messages.question.skippedShort
-                )}
-              </dd>
-            </div>
-          );
-        })}
-      </dl>
+      <AnswerLine answers={answers} />
       <p className="mt-5 text-sm text-muted-ink">
         {left > 0 ? format(text.remaining, { count: left }) : text.complete}
       </p>
-      <div className="mt-5 flex items-center">
+      <div className="mt-5 flex flex-wrap-reverse items-center gap-y-2">
         <Button look="quiet" className="-ml-3 px-3" onClick={onBack}>
           {messages.question.back}
         </Button>
-        <ButtonLink href={left > 0 ? "/asuulga" : "/ur-dun"} className="ml-auto">
-          {left > 0 ? messages.question.continue : messages.importance.submit}
+        <ButtonLink href={done ? "/ur-dun" : "/asuulga"} className="ml-auto">
+          {done ? messages.importance.submit : messages.question.continue}
         </ButtonLink>
       </div>
     </div>
+  );
+}
+
+/** The first statements, whole, at the places that the visitor chose. */
+function AnswerLine({ answers }: { answers: Answers["answers"] }) {
+  const statementsAt = (answer: Answer) =>
+    questions.filter(({ code }) => answers[code] === answer).map(({ text }) => text);
+  const skipped = statementsAt("skipped");
+  return (
+    <>
+      {Object.keys(answers).length > HERO && (
+        <p className="mt-2 text-sm">{format(messages.hero.first, { count: HERO })}</p>
+      )}
+      <ul className={cn("scale answers mt-4", SCALE)}>
+        {VALUES.map((value) => {
+          const statements = statementsAt(value);
+          const word = messages.scale[`${value}`];
+          return statements.length === 0 ? (
+            // A dot and not a circle: nothing can be chosen here any more.
+            <li key={value} aria-hidden="true" className={cn("scale-option", ANSWER)}>
+              <span className="mark mark-dot" />
+              <span className="text-muted-ink @min-[56rem]:row-start-3">{word}</span>
+            </li>
+          ) : (
+            <li key={value} className={cn("scale-option", ANSWER)}>
+              <span className="mark mark-you" />
+              <span className="grid gap-1 @min-[56rem]:contents">
+                <span className="font-semibold @min-[56rem]:row-start-3">{word}</span>
+                <span className="grid gap-1.5 text-sm leading-tight @min-[26rem]:text-micro @min-[56rem]:row-start-1 @min-[56rem]:self-end @min-[56rem]:text-sm @min-[56rem]:leading-tight">
+                  {statements.map((statement) => (
+                    <span key={statement}>{statement}</span>
+                  ))}
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {skipped.length > 0 && (
+        <div className="mt-3 grid gap-1.5 text-sm leading-tight">
+          <p className="font-semibold">{messages.question.skippedShort}</p>
+          {skipped.map((statement) => (
+            <p key={statement}>{statement}</p>
+          ))}
+        </div>
+      )}
+    </>
   );
 }

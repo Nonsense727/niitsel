@@ -15,4 +15,4 @@ The thesis draft put everything on one Oracle Always Free machine. In June 2026 
 
 ## Consequences
 
-Vercel Services is in beta; [runbook.md](../runbook.md) has the two-project fallback. Neon connections are pooled per transaction, so the app uses no session state, and migrations use the direct address. The data is outside Mongolia, which is one of the opening conditions.
+Vercel Services is in beta; [runbook.md](../runbook.md) has the two-project fallback. Neon connections are pooled per transaction, so the app uses no session state, and migrations use the direct address. The data is outside Mongolia, which is one of the opening conditions. Vercel also decrypts a request in the region nearest to the visitor (Hong Kong from Mongolia) before it reaches Singapore; the privacy page says so.

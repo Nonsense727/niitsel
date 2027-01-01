@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/button";
-import { messages } from "@/lib/messages";
-import { type Answer, type Answers, LEVELS, setImportance } from "./answers";
+import { format, messages } from "@/lib/messages";
+import { type Answer, type Answers, coverage, LEVELS, setImportance } from "./answers";
 import { questionnaire } from "./content";
 
 const text = messages.importance;
@@ -14,15 +15,18 @@ function answerText(answer: Answer | undefined): string {
 }
 
 interface Props extends Answers {
+  /** The visitor comes back from changing an answer in the list. */
+  listOpen: boolean;
   onBack: () => void;
   onEdit: (position: number) => void;
   onDone: () => void;
 }
 
 /** After the questions: the importance of the topics, and a list to check and change answers. */
-export function LastStep({ answers, importance, onBack, onEdit, onDone }: Props) {
+export function LastStep({ answers, importance, listOpen, onBack, onEdit, onDone }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
+  useEffect(() => heading.current?.focus(), []);
+  const { answered, required, enough } = coverage(answers);
 
   return (
     <form
@@ -40,12 +44,12 @@ export function LastStep({ answers, importance, onBack, onEdit, onDone }: Props)
         {questionnaire.topics.map((topic) => (
           <fieldset
             key={topic.code}
-            className="grid gap-x-6 gap-y-2 py-4 sm:grid-cols-[minmax(0,1fr)_20rem] sm:items-center"
+            className="grid grid-cols-1 gap-x-6 gap-y-2 py-4 sm:grid-cols-[minmax(0,1fr)_20rem] sm:items-center"
           >
             <legend className="contents">
               <span className="leading-snug font-semibold">{topic.name}</span>
             </legend>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="-ml-3 flex flex-wrap sm:ml-0 sm:grid sm:grid-cols-3 sm:gap-2">
               {LEVELS.map((level) => (
                 <label
                   key={level}
@@ -66,8 +70,11 @@ export function LastStep({ answers, importance, onBack, onEdit, onDone }: Props)
           </fieldset>
         ))}
       </div>
-      <details className="border-y border-line">
-        <summary className="disclosure font-semibold text-brand">{text.review}</summary>
+      {!enough && (
+        <p className="pb-4 text-notice">{format(messages.errors.tooFew, { answered, required })}</p>
+      )}
+      <details open={listOpen || !enough} className="border-y border-line">
+        <summary className="disclosure font-semibold">{text.review}</summary>
         <ol className="-mx-3 pb-3">
           {questionnaire.questions.map((question, position) => (
             <li key={question.code}>
@@ -85,7 +92,13 @@ export function LastStep({ answers, importance, onBack, onEdit, onDone }: Props)
           ))}
         </ol>
       </details>
-      <div className="mt-6 flex items-center">
+      <p className="mt-5 text-sm text-muted-ink">
+        {text.sending}{" "}
+        <Link href="/nuutslal" className="text-link">
+          {messages.nav.privacy}
+        </Link>
+      </p>
+      <div className="mt-4 flex items-center">
         <Button look="quiet" className="-ml-3 px-3" onClick={onBack}>
           {messages.question.back}
         </Button>

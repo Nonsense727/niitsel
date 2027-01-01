@@ -1,89 +1,63 @@
 import { cn } from "cn";
+import type { CSSProperties } from "react";
 import type { StanceValue } from "@/features/questionnaire/answers";
 import { messages } from "@/lib/messages";
 
-const TICKS = [0, 25, 50, 75, 100];
-const place = (value: StanceValue) => `${(value + 2) * 25}%`;
-/** Centred over the point, but never past the end of the line. */
-const anchor = (value: StanceValue) =>
-  value === -2 ? "-left-2.5" : value === 2 ? "right-full -mr-2.5" : "left-0 -translate-x-1/2";
+const PLACES = [-2, -1, 0, 1, 2] as const;
+const at = (value: number) => ({ left: `${(value + 2) * 25}%` });
+/** On a narrow line a name never goes past the ends. */
+const edge = (value: StanceValue) => (value === -2 ? "start" : value === 2 ? "end" : undefined);
 
 interface Props {
   you: StanceValue | null;
   candidate: StanceValue | null;
   youLabel?: string;
   candidateLabel?: string;
+  /** On large screens drawn exactly like the line of a question that fills the page. */
+  large?: boolean;
   className?: string;
 }
 
 /**
- * The five-point line, the one visual motif of the site. The candidate stands above the line and
- * the visitor below it, so the labels never collide. Decorative: say the same in text next to it.
+ * The five-point line, the one visual motif of the site. five-point.css describes the drawing.
+ * Decorative: say the same in text next to it.
  */
 export function FivePoint({
   you,
   candidate,
   youLabel = messages.result.you,
   candidateLabel,
+  large = false,
   className,
 }: Props) {
-  const gap = you !== null && candidate !== null ? Math.abs(you - candidate) : 0;
   const same = you !== null && you === candidate;
   return (
-    <div aria-hidden="true" className={cn("relative mx-3 h-20", className)}>
-      <div data-part="scale" className="absolute inset-0">
-        <div className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-control/45" />
-        {TICKS.map((left) => (
-          <div
-            key={left}
-            className="absolute top-1/2 size-2 -translate-1/2 rounded-full bg-white ring-2 ring-control/70"
-            style={{ left: `${left}%` }}
-          />
-        ))}
-      </div>
-      {you !== null && candidate !== null && gap > 0 && (
-        <div
-          data-part="line"
-          className="absolute top-1/2 h-1 -translate-y-1/2 bg-brand-line"
-          style={{
-            left: place(Math.min(you, candidate) as StanceValue),
-            width: `${gap * 25}%`,
-            transformOrigin: you > candidate ? "left" : "right",
-          }}
-        />
-      )}
+    <div
+      aria-hidden="true"
+      data-large={large || undefined}
+      data-same={same || undefined}
+      className={cn("graphic five-point", className)}
+    >
+      <div className="axis fill" />
+      {you !== null && candidate !== null && !same && <Tape from={candidate} to={you} />}
+      {PLACES.map((value) => (
+        <div key={value} className="mark" style={at(value)} />
+      ))}
       {candidate !== null && (
-        <div data-part="candidate" className="absolute top-1/2" style={{ left: place(candidate) }}>
-          <div className="size-5 -translate-1/2 rounded-full bg-brand" />
+        <div data-part="candidate" className="point" style={at(candidate)}>
+          <div className="mark mark-candidate" />
           {candidateLabel && (
-            <span
-              className={cn(
-                "absolute bottom-full text-micro font-semibold whitespace-nowrap",
-                same ? "mb-5" : "mb-3.5",
-                anchor(candidate),
-              )}
-            >
+            <span className="name" data-edge={edge(candidate)}>
               {candidateLabel}
             </span>
           )}
         </div>
       )}
       {you !== null && (
-        <div data-part="you" className="absolute top-1/2" style={{ left: place(you) }}>
-          <div
-            className={cn(
-              "-translate-1/2 rounded-full ring-3 ring-ink",
-              same ? "size-7" : "size-4 bg-white",
-            )}
-          />
+        <div data-part="you" className="point" style={at(you)}>
+          <div className="mark mark-you" />
           {youLabel && (
-            <span
-              className={cn(
-                "absolute text-micro font-semibold whitespace-nowrap",
-                same ? "top-5" : "top-3.5",
-                anchor(you),
-              )}
-            >
+            <span className="name" data-edge={edge(you)}>
               {youLabel}
             </span>
           )}
@@ -91,4 +65,16 @@ export function FivePoint({
       )}
     </div>
   );
+}
+
+/** A piece of the tape from the candidate to the visitor, with a mark for every tenth of a place. */
+function Tape({ from, to }: { from: StanceValue; to: StanceValue }) {
+  const gap = Math.abs(from - to);
+  const style = {
+    ...at(Math.min(from, to)),
+    width: `${gap * 25}%`,
+    "--gap": gap,
+    "--rolled-up": from < to ? "inset(0 100% 0 0)" : "inset(0 0 0 100%)",
+  } as CSSProperties;
+  return <div data-part="line" className="tape" style={style} />;
 }

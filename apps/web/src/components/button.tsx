@@ -3,12 +3,14 @@ import Link from "next/link";
 import type { ComponentProps } from "react";
 
 const look = {
-  primary: "bg-brand text-white hover:bg-brand-strong active:bg-brand-strong",
-  quiet: "text-brand hover:bg-brand-soft active:bg-brand-soft",
+  primary: "bg-ink text-white hover:text-tape active:text-tape",
+  outline: "border-ink hover:bg-soft active:bg-soft",
+  quiet: "underline decoration-1 underline-offset-4 hover:bg-soft active:bg-soft",
 } as const;
 
+// The transparent border is what high contrast modes draw as the edge of a button.
 const base =
-  "inline-flex min-h-12 items-center justify-center rounded-control px-5 text-center font-semibold leading-tight transition-colors duration-120 disabled:opacity-60";
+  "inline-flex min-h-12 items-center justify-center rounded-control border-2 border-transparent px-5 text-center font-semibold leading-tight transition-colors duration-120 disabled:opacity-60";
 
 type Look = { look?: keyof typeof look };
 

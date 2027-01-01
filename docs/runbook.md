@@ -46,7 +46,7 @@ The site must never be public before [the conditions](legal.md) hold. A new Verc
 5. On this machine: `DATABASE_URL_UNPOOLED='<direct string>' make migrate-prod`, then `DATABASE_URL='<direct string>' uv run --directory apps/api niitsel seed`.
 6. Connect the GitHub repository and let it deploy.
 7. Check in a private window that `/` and `/api/health` both show the Vercel login.
-8. Log in and check `/`, `/api/health` and one full questionnaire.
+8. Log in and check `/`, `/api/health` and one full questionnaire. `/api/docs` must answer 404, and `/` must send a `content-security-policy` header. The first part of `x-vercel-id` is the region that decrypts the request: if it is not `hkg1`, correct the privacy page.
 
 If `/` or `/api/health` returns a Vercel 404 twice, stop using Services: create two projects with the root directories `apps/web` and `apps/api`, protect both, and forward `/api` from the web project.
 
@@ -61,7 +61,7 @@ Roll back: Vercel → Deployments → previous one → Promote. A migration is r
 | Sign | Look at |
 |---|---|
 | Result page says it could not calculate | `/api/health`, then Neon status. The visitor's answers are still in the tab |
-| 409 `questionnaire_version_mismatch` | The database and `questionnaire.gen.json` differ: seed the database or run `make gen` |
+| 409 `questionnaire_changed` | The database and `questionnaire.gen.json` differ: seed the database or run `make gen` |
 | First request takes seconds | Neon wakes after five idle minutes. Expected on the free plan |
 | Old code after a deploy | Redeploy without the build cache |
 

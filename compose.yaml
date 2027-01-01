@@ -1,5 +1,11 @@
-# Optional: only for contributors who cannot install PostgreSQL 18 natively.
-# The normal path is `make up`, which needs no Docker.
+# Optional: only for contributors who cannot install PostgreSQL 18 natively. The normal path is
+# `make setup`, which needs no Docker. With Docker, run these instead of `make setup`:
+#   docker compose up -d --wait
+#   uv sync --directory apps/api --locked
+#   pnpm -C apps/web install --frozen-lockfile
+#   uv run --project apps/api --frozen prek install
+#   make migrate seed
+# `make up`, `make down` and `make db-reset` are for the native server only.
 services:
   db:
     image: pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa

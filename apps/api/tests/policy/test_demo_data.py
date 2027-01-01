@@ -30,14 +30,26 @@ def test_every_topic_has_the_same_number_of_questions() -> None:
     assert set(counts.values()) == {3}
 
 
-def test_landing_questions_come_from_different_topics() -> None:
+def test_landing_questions_differ_in_topic_and_do_not_lean_to_one_side() -> None:
     first_three = demo.questionnaire.questions[:3]
+    sides = {question.agreeing_means for question in first_three}
 
     assert len({question.topic for question in first_three}) == 3
+    assert sides & {"more_state", "more_limits"}
+    assert sides & {"less_state", "fewer_limits"}
 
 
-def test_every_answer_level_has_a_sentence() -> None:
+def test_every_answer_level_has_one_sentence() -> None:
     assert all(set(levels) == {-2, -1, 0, 1, 2} for levels in demo.quotes.values())
+    for levels in demo.quotes.values():
+        for quote in levels.values():
+            assert re.fullmatch(r"[^.!?]+\.", quote), quote
+
+
+def test_a_neutral_quote_is_a_view_and_not_a_postponed_answer() -> None:
+    """Who has not answered yet has no stance: neutral counts in the match, a missing one not."""
+    for levels in demo.quotes.values():
+        assert not re.search(r"дараа|хүлээж|судалж|боломжгүй", levels[0]), levels[0]
 
 
 def test_statements_carry_one_idea_without_negation() -> None:

@@ -29,7 +29,7 @@ doctor: ## check that this machine has what the project needs (installs nothing)
 	command -v node >/dev/null || { echo "missing Node.js 26    -> brew install node"; ok=0; }; \
 	command -v node >/dev/null && { [ "$$(node -p 'process.versions.node.split(`.`)[0]')" = 26 ] || { echo "Node.js 26 is required, found $$(node -v)"; ok=0; }; }; \
 	command -v pnpm >/dev/null || { echo "missing pnpm          -> npm install -g pnpm (any 10.x or newer; the project selects its own version)"; ok=0; }; \
-	[ -n "$(PGBIN)" ] || { echo "missing PostgreSQL 18 -> brew install postgresql@18   (or use: docker compose up -d --wait)"; ok=0; }; \
+	[ -n "$(PGBIN)" ] || { echo "missing PostgreSQL 18 -> brew install postgresql@18   (without it: see compose.yaml)"; ok=0; }; \
 	[ $$ok = 1 ] && echo "doctor: everything is here" || exit 1
 
 setup: doctor ## prepare a fresh clone: dependencies, database, demo data, git hooks
@@ -79,7 +79,7 @@ dev: ## API on :8000 and web on :3000
 	@$(MAKE) -j2 dev-api dev-web
 
 dev-api:
-	$(UV) uvicorn niitsel.main:app --reload --port 8000 --no-access-log
+	API_DOCS=1 $(UV) uvicorn niitsel.main:app --reload --port 8000 --no-access-log
 
 dev-web:
 	$(WEBX) dev

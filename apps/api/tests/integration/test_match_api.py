@@ -36,7 +36,7 @@ def test_details_of_a_candidate_with_a_missing_topic(client: TestClient) -> None
     assert d["party"] == "Жишээ нам 4"
     assert d["compared"] == 9
     assert d["missing_important_topics"] == ["environment"]
-    assert d["closest_topic"] == "social"
+    assert (d["closest_topics"], d["farthest_topics"]) == (["social"], ["economy", "governance"])
     assert {t["topic"]: t["percent"] for t in d["topics"]} == {
         "social": "92", "economy": "75", "environment": None, "governance": "75",
     }  # fmt: skip
@@ -111,6 +111,10 @@ def test_expected_failures_have_stable_codes(client: TestClient, db: Session) ->
     assert code(twice) == (422, "invalid_request")
     assert code(body([3, *FULL[1:]])) == (422, "invalid_request")
     assert code(body() | {"visitor": "me"}) == (422, "invalid_request")
+
+    assert client.get("/api/v1/nothing").json()["code"] == "not_found"
+    # The size limit answers in plain text, before the API reads anything.
+    assert client.post("/api/v1/match", content=b" " * 20_000).status_code == 413
 
     db.scalars(select(QuestionnaireVersion)).one().status = "archived"
     db.flush()

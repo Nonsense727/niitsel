@@ -6,7 +6,7 @@ license: Complete terms in LICENSE.txt
 
 # Frontend Design
 
-> Modified for niitsel, see ../VENDORED.md. The brief is fixed: accent #5B3CC4, soft #EFEBFC, ink #1F1B2D, Manrope headings, Inter body, shadcn/ui, Mongolian copy per `.claude/rules/ui-copy-mn.md`. Do not propose another palette, typeface or tone. No party colours. Use this file for layout, hierarchy, restraint and motion only.
+> Modified for niitsel, see ../VENDORED.md. The brief is fixed in `docs/design.md`: ink #151515 on white, the tape yellow #FFD60A, Golos Text, the five-point line as the only motif, shadcn/ui, Mongolian copy per `.claude/rules/ui-copy-mn.md`. Do not propose another palette, typeface or tone. No party colours. Use this file for layout, hierarchy, restraint and motion only.
 
 Approach this as the design lead at a design studio known for giving every client a distinct visual identity that is not mistaken for anyone else's. This client has already rejected proposals that felt cliché or templated, and is paying for a distinctive point of view: make deliberate, opinionated choices about palette, typography, and layout that are specific to this brief, and take aesthetic risk if justified.
 
