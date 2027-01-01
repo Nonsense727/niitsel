@@ -102,7 +102,10 @@ class Fetcher:
         """Ask for one document. `last` is the visit that our newest copy comes from."""
         for _ in range(MAX_REDIRECTS + 1):
             self._check_robots(address)
-            with self._request(address, _conditions(address, last)) as response:
+            conditions = _conditions(address, last)
+            with self._request(address, conditions) as response:
+                if response.status == 304 and not conditions:
+                    raise FailedError("HTTP 304, although we did not say what we have")
                 target = response.headers.get("location")
                 if response.status not in REDIRECTS or target is None:
                     return _read_answer(address, response, self._now)

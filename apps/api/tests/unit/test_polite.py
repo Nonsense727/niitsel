@@ -435,6 +435,13 @@ def test_what_we_know_is_only_told_to_the_page_it_came_from(web: LocalWeb) -> No
     assert second.headers["if-modified-since"] == "Tue, 19 Jan 2027 01:00:00 GMT"
 
 
+def test_unchanged_is_no_answer_to_a_first_question(web: LocalWeb) -> None:
+    web.page("example.org/", "", 304)
+
+    with pytest.raises(FailedError, match="HTTP 304"):
+        web.fetcher().fetch("https://example.org/")
+
+
 @pytest.mark.parametrize("status", [404, 410])
 def test_a_missing_page_is_an_answer(web: LocalWeb, status: int) -> None:
     web.page("example.org/", "gone", status, **HTML)
