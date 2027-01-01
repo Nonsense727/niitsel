@@ -18,6 +18,8 @@ from socket import gaierror
 from urllib.parse import urldefrag, urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
 
+import truststore
+
 from niitsel.modules.collection.schemas import DOCUMENT_TYPES, Visit, web_address
 
 ROBOT = "election-archiver"  # the name that a robots.txt can address
@@ -71,7 +73,8 @@ class Answer:
 def connect(scheme: str, host: str, port: int | None) -> HTTPConnection:
     """Connect to a public server. A redirect must never lead to this machine or its network."""
     if scheme == "https":
-        context = ssl.create_default_context()
+        # The operating system judges the certificate, as it does for a browser (docs/adr/0009).
+        context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         connection = HTTPSConnection(host, port, timeout=SILENCE, context=context)
     else:
         connection = HTTPConnection(host, port, timeout=SILENCE)

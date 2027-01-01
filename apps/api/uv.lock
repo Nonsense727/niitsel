@@ -353,6 +353,7 @@ dependencies = [
     { name = "pydantic-settings" },
     { name = "pyyaml" },
     { name = "sqlalchemy" },
+    { name = "truststore" },
     { name = "typer" },
 ]
 
@@ -376,6 +377,7 @@ requires-dist = [
     { name = "pydantic-settings", specifier = "==2.16.4" },
     { name = "pyyaml", specifier = "==6.0.5" },
     { name = "sqlalchemy", specifier = "==2.1.10" },
+    { name = "truststore", specifier = "==0.10.5" },
     { name = "typer", specifier = "==0.29.4" },
 ]
 

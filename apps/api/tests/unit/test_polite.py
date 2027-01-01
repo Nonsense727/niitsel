@@ -15,6 +15,7 @@ from unittest.mock import Mock
 from urllib.parse import quote, unquote
 
 import pytest
+import truststore
 
 from local_web import Clock, LocalWeb, local_web
 from niitsel.modules.collection.polite import (
@@ -497,6 +498,19 @@ def test_a_certificate_that_nobody_signed_is_not_accepted(tmp_path: Path) -> Non
     context.load_cert_chain(certificate, key)
     with local_web(tls=context) as web, pytest.raises(ssl.SSLCertVerificationError):
         connect("https", "localhost", web.port)
+
+
+def test_the_operating_system_judges_certificates(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Python's own list is old on macOS and refuses sites that every browser opens."""
+    opened = Mock(**{"return_value.sock.getpeername.return_value": ("93.184.215.14", 443)})
+    monkeypatch.setattr("niitsel.modules.collection.polite.HTTPSConnection", opened)
+
+    connect("https", "example.org", None)
+
+    context = opened.call_args.kwargs["context"]
+    assert isinstance(context, truststore.SSLContext)
+    assert context.verify_mode == ssl.CERT_REQUIRED
+    assert context.check_hostname
 
 
 def test_a_server_that_only_drips_is_left() -> None:
