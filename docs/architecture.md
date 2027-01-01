@@ -26,11 +26,25 @@ A modular monolith. A request goes router → service → repository, and a modu
 | `db/` | models, session |
 | `modules/questionnaire` | the published questions |
 | `modules/matching` | `calculator.py` is a pure function; the rest loads stances and shapes the answer |
+| `modules/collection` | the evidence archiver, used only by `cli.py` and never by the API |
 | `seeds.py`, `cli.py` | fictional demo data, maintenance commands |
 
-Planned modules, created when their first feature starts: `chat`, `collection`, `accounts`, `review`. They map to ChatManager, CollectionManager, AccountManager and ReviewManager in the thesis; `matching` is MatchManager.
+Planned modules, created when their first feature starts: `chat`, `accounts`, `review`. They map to ChatManager, AccountManager and ReviewManager in the thesis; `matching` is MatchManager and `collection` is CollectionManager.
 
-import-linter checks the boundaries (`make lint`): the calculator imports no framework, database, logger or LLM client, and modules are independent.
+import-linter checks the boundaries (`make lint`): the calculator imports no framework, database, logger or LLM client, modules are independent, and the API cannot reach the archive.
+
+## Evidence archive
+
+```
+~/niitsel-archive/sources.yaml ──► service.py ──► polite.py ──► web servers
+                                       │
+                                       ▼
+                     repository.py ──► files/3f/3fa9….pdf        the untouched bytes, named by their SHA-256
+                                       records/<source>/….json   one for every visit: address, final address,
+                                                                 time, status, headers, type, size, hash
+```
+
+A document is asked for with the `ETag` and `Last-Modified` of our newest copy, so an unchanged one is not sent again. The copies stay on the owner's machine ([ADR 0009](adr/0009-evidence-archive.md), [how to run it](runbook.md#evidence-archive)).
 
 ## Web
 
@@ -78,5 +92,7 @@ The other tables of the thesis arrive with their features: accounts and consent,
 | Mongolian Cyrillic, phone and desktop | `mn.json`, `fonts.ts` | `messages.test.ts`, `e2e/pages.spec.ts`, `e2e/landing.spec.ts` |
 | Result within 2 seconds | `POST /api/v1/match` | `e2e/flow.spec.ts` |
 | Open contract in OpenAPI | `apps/api/openapi.json` | `make gen-check` |
+| Public documents are collected with address, time and hash | `modules/collection` | `test_collect.py`, `test_archive.py`, `test_polite.py` |
+| Collected documents stay private | `repository.py`, import boundaries, `.gitignore` | `tests/policy/test_archive_stays_private.py`, `make lint` |
 
 Deferred: filtering by election and constituency (there is one fictional election), candidate profiles, accounts, chat, promises, corrections.

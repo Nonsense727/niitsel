@@ -11,6 +11,8 @@ All candidates here are fictional, and the site stays closed until the election 
 - `make gen` after any change to a route, a schema or `data/seeds/demo/questionnaire.yaml`
 - `make fmt`, `make lint`, `make typecheck`, `make test`
 - `make check` everything CI runs except the browser tests; run it before saying a task is done
+- `make archive-plan` prints what the evidence archiver would ask for, `make archive` asks. The real list and the
+  copies live in `~/niitsel-archive`. Never run a changed list before the owner has seen its plan
 - `make e2e` Playwright against a production build
 - One API test: `uv run --directory apps/api pytest tests/unit/test_calculator.py -q`
 - One web test: `pnpm -C apps/web test src/lib/messages.test.ts`

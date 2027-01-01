@@ -12,3 +12,4 @@ One short file per decision, in the [MADR](https://adr.github.io/madr/) minimal 
 | [0006](0006-public-repository-agpl.md) | Public repository under AGPL-3.0 | accepted |
 | [0007](0007-llm-and-embeddings.md) | LLM providers and embeddings | proposed |
 | [0008](0008-tape-yellow-and-one-typeface.md) | Tape yellow, ink and one typeface | accepted |
+| [0009](0009-evidence-archive.md) | Keep dated copies of public documents, outside the repository | accepted |

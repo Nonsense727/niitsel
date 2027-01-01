@@ -17,7 +17,7 @@ PSQL   := $(PGBIN)/psql -h 127.0.0.1 -p $(PGPORT) -U niitsel
 
 GENERATED := $(API)/openapi.json $(WEB)/src/lib/api/gen $(WEB)/src/content/questionnaire.gen.json
 
-.PHONY: help doctor setup up down migrate seed db-reset migrate-prod gen gen-check dev dev-api dev-web \
+.PHONY: help doctor setup up down migrate seed db-reset migrate-prod archive-plan archive gen gen-check dev dev-api dev-web \
         fmt lint typecheck test test-api test-web build check e2e clean
 
 help: ## list the commands
@@ -60,6 +60,12 @@ db-reset: ## drop and rebuild the local database
 migrate-prod: ## apply migrations to Neon; needs DATABASE_URL_UNPOOLED in the environment
 	@test -n "$$DATABASE_URL_UNPOOLED" || { echo "set DATABASE_URL_UNPOOLED (the direct Neon string) first"; exit 1; }
 	DATABASE_URL="$$DATABASE_URL_UNPOOLED" $(UV) alembic upgrade head
+
+archive-plan: ## print what the evidence archiver would ask for, and send nothing
+	@$(UV) niitsel archive --dry-run
+
+archive: ## keep dated copies of the public documents listed in ~/niitsel-archive/sources.yaml
+	@$(UV) niitsel archive
 
 gen: ## regenerate the API contract, the web client and the static questionnaire
 	$(UV) niitsel export-openapi

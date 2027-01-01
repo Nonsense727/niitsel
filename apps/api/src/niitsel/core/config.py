@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     # answers, so the page exists only where it is asked for: `make dev`.
     api_docs: bool = False
 
+    # Collected public documents, never inside a git repository. Only `make archive` uses it.
+    archive_dir: str = "~/niitsel-archive"
+
     @field_validator("database_url")
     @classmethod
     def use_psycopg(cls, value: str) -> str:
