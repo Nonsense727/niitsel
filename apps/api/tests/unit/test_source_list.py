@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from niitsel.modules.collection.repository import load_sources
+from niitsel.modules.collection.repository import ArchiveError, load_sources
 from niitsel.modules.collection.schemas import web_address
 
 LIST = """
@@ -62,7 +62,7 @@ def test_an_address_gets_one_spelling() -> None:
 def test_an_address_we_do_not_visit_is_refused(tmp_path: Path, address: str, reason: str) -> None:
     text = LIST.replace("https://example.org/first.pdf", address)
 
-    with pytest.raises(ValueError, match=reason) as error:
+    with pytest.raises(ArchiveError, match=reason) as error:
         load_sources(write(tmp_path, text))
 
     assert "commission" in str(error.value)
@@ -86,10 +86,10 @@ def test_a_similar_name_is_not_a_login_site() -> None:
 def test_a_mistake_in_the_list_is_named(
     tmp_path: Path, before: str, after: str, reason: str
 ) -> None:
-    with pytest.raises(ValueError, match=reason):
+    with pytest.raises(ArchiveError, match=reason):
         load_sources(write(tmp_path, LIST.replace(before, after)))
 
 
 def test_a_missing_list_says_where_it_belongs(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match=r"sources\.example\.yaml"):
+    with pytest.raises(ArchiveError, match=r"sources\.example\.yaml"):
         load_sources(tmp_path / "sources.yaml")
