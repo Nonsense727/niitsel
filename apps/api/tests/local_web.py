@@ -88,7 +88,7 @@ def local_web() -> Generator[LocalWeb]:
             known = etag is not None and headers.get("if-none-match") == etag
             self.send_response(304 if known else page.status)
             for name, value in ({"content-length": str(len(page.body))} | page.headers).items():
-                if value and not (known and name.startswith("content-")):
+                if value and (name == "etag" or not known):  # a 304 repeats as little as it may
                     self.send_header(name, value)
             self.end_headers()
             if not known:

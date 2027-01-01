@@ -6,6 +6,33 @@
 
 Before a pull request: `make check`, and `make e2e` when a page changed. On 8 GB of memory close other browsers during `make e2e`.
 
+## Evidence archive
+
+`make archive` keeps dated copies of public election documents in `~/niitsel-archive`, outside this repository. Nothing there is published. The reasons are in [ADR 0009](adr/0009-evidence-archive.md).
+
+1. Once: `mkdir ~/niitsel-archive`, then `cp data/sources.example.yaml ~/niitsel-archive/sources.yaml`.
+2. Write the real addresses into that file: official bodies, parties and candidates, no news sites. List the same kinds of pages for every candidate. If the terms of a site forbid copies, leave it out.
+3. `make archive-plan` prints what would be asked for and sends nothing. Read it after every change of the list.
+4. `make archive`. A hundred addresses take about six minutes because of the pauses. Stopping it with Ctrl-C and starting it again is safe.
+5. Read the report and act on it:
+
+| The report says | It means | What to do |
+|---|---|---|
+| new, changed | a copy was stored | open the file once: is the text really there? |
+| unchanged | the same as last time | nothing |
+| gone | the page was taken down, our copy stays | nothing |
+| failed | no network, a broken server or a mistyped address | correct it or run again later |
+| refused | robots.txt or the server says no, or it is not a document | save it by hand, never work around it |
+| almost no text | the page is built in the browser, so the copy is empty | save it by hand |
+
+6. Copy the whole folder to a second place, for example an external disk.
+
+By hand: print the page to PDF with headers and footers switched on, so that the address and the date are on it, and put it into `~/niitsel-archive/by-hand/`. Not for pages behind a login.
+
+When: from 19 January, after the nominations; every day of the campaign, which starts around 10 February; the last copies in the evening of 22 February, because the pages come down on the 23rd; and once on 24 February, to record what is gone.
+
+`shasum -a 256 <file>` must print the name of the file without its ending. If it does not, the file was changed.
+
 ## First deployment
 
 The site must never be public before [the conditions](legal.md) hold. A new Vercel project publishes its first deployment, so protection comes first.

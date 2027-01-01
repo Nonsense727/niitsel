@@ -112,6 +112,20 @@ def test_the_newest_copy_of_an_address_is_found_again(tmp_path: Path) -> None:
     assert newest["https://example.org/a.pdf"].visited_at.day == 20
 
 
+def test_the_time_decides_which_copy_is_newest_not_the_folder(tmp_path: Path) -> None:
+    """A source may get another code, and then the records of an address lie in two folders."""
+    archive = Archive(tmp_path)
+    one, two = "https://example.org/a.pdf", "https://example.org/b.pdf"
+    archive.record(visit(one, day=20, source="a", sha256=SHA256))
+    archive.record(visit(one, day=19, source="z", sha256=SHA256))
+    archive.record(visit(two, day=19, source="a", sha256=SHA256))
+    archive.record(visit(two, day=20, source="z", sha256=SHA256))
+
+    newest = archive.newest_copies()
+
+    assert [newest[address].visited_at.day for address in (one, two)] == [20, 20]
+
+
 def test_a_lost_or_damaged_file_is_not_a_copy(tmp_path: Path) -> None:
     archive = Archive(tmp_path)
     _, file = archive.keep(BODY, "application/pdf")
@@ -159,9 +173,10 @@ def test_only_one_run_at_a_time(tmp_path: Path) -> None:
 def test_a_folder_inside_a_git_repository_is_refused(tmp_path: Path, kind: str) -> None:
     git = tmp_path / ".git"
     git.mkdir() if kind == "repository" else git.write_text("gitdir: elsewhere")
+    (tmp_path / "data").mkdir()
     link = tmp_path.parent / f"{tmp_path.name}-link"
-    link.symlink_to(tmp_path)
+    link.symlink_to(tmp_path / "data")
 
-    for folder in (tmp_path, tmp_path / "data" / "archive", link / "archive"):
+    for folder in (tmp_path, tmp_path / "data" / "archive", link, link / "archive"):
         with pytest.raises(ArchiveError, match="git repository"):
             Archive(folder)

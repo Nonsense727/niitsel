@@ -22,7 +22,8 @@ FILE = "https://party.example.org/first.pdf"
 def web() -> Iterator[LocalWeb]:
     with local_web() as web:
         web.page("commission.example.org/programme", TEXT, **HTML)
-        web.page("party.example.org/first.pdf", b"%PDF-1.7 first", etag='"v1"', **PDF)
+        dated = {"etag": '"v1"', "last_modified": "Mon, 18 Jan 2027 01:00:00 GMT", **PDF}
+        web.page("party.example.org/first.pdf", b"%PDF-1.7 first", **dated)
         yield web
 
 
@@ -78,6 +79,7 @@ def test_an_unchanged_page_is_noted_but_not_stored_again(web: LocalWeb, archive:
         assert (after.type, after.size) == (before.type, before.size)
         assert after.visited_at > before.visited_at
     assert second[1].headers["etag"] == '"v1"'
+    assert second[1].headers["last-modified"] == "Mon, 18 Jan 2027 01:00:00 GMT"
     assert len(files(archive)) == 2
     assert [visit.status for visit in run(web, archive, day=21)] == [200, 304]
 
