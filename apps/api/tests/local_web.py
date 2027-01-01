@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from socket import gaierror
+from ssl import SSLContext
 from threading import Thread
 
 from niitsel.modules.collection.polite import Fetcher
@@ -75,7 +76,7 @@ class LocalWeb:
 
 
 @contextmanager
-def local_web() -> Generator[LocalWeb]:
+def local_web(tls: SSLContext | None = None) -> Generator[LocalWeb]:
     web = LocalWeb()
 
     class Handler(BaseHTTPRequestHandler):
@@ -98,6 +99,8 @@ def local_web() -> Generator[LocalWeb]:
             pass
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    if tls:
+        server.socket = tls.wrap_socket(server.socket, server_side=True)
     web.port = server.server_address[1]
     thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
     thread.start()

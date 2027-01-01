@@ -2,10 +2,12 @@
 
 import re
 import ssl
+import subprocess
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from http.client import BadStatusLine, HTTPConnection, HTTPResponse
 from itertools import pairwise
+from pathlib import Path
 from typing import cast
 
 import pytest
@@ -375,6 +377,18 @@ def test_trouble_is_told_in_words(trouble: Exception, words: str) -> None:
 
     with pytest.raises(FailedError, match=words):
         Fetcher(connect=broken).fetch("https://example.org/")
+
+
+def test_a_certificate_that_nobody_signed_is_not_accepted(tmp_path: Path) -> None:
+    key, certificate = tmp_path / "key.pem", tmp_path / "certificate.pem"
+    command = "openssl req -x509 -nodes -days 1 -newkey rsa:2048 -subj /CN=localhost"
+    subprocess.run(  # noqa: S603
+        [*command.split(), "-keyout", key, "-out", certificate], check=True, capture_output=True
+    )
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(certificate, key)
+    with local_web(tls=context) as web, pytest.raises(ssl.SSLCertVerificationError):
+        connect("https", "localhost", web.port)
 
 
 def test_a_server_that_only_drips_is_left() -> None:

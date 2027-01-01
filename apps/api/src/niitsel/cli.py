@@ -63,7 +63,7 @@ def archive(
 ) -> None:
     """Keep dated copies of the public documents listed in sources.yaml of the archive folder."""
     try:
-        store = Archive(get_settings().archive_dir)
+        store = Archive(Path(get_settings().archive_dir))
         sources = load_sources(store.folder / "sources.yaml")
         if dry_run:
             typer.echo(plan(sources, store))

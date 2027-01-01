@@ -18,9 +18,10 @@ def test_the_example_list_names_nobody_real() -> None:
 
 
 def test_the_archive_lies_outside_the_repository() -> None:
-    folder = Settings.model_fields["archive_dir"].default
+    folder = Path(Settings.model_fields["archive_dir"].default).expanduser()
 
-    assert not folder.expanduser().resolve().is_relative_to(REPOSITORY)
+    assert folder.is_absolute()
+    assert not folder.resolve().is_relative_to(REPOSITORY)
 
 
 def test_git_ignores_an_archive_that_lands_here_by_mistake() -> None:

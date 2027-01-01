@@ -1,7 +1,6 @@
 """Settings. This is the only module that reads the environment."""
 
 from functools import lru_cache
-from pathlib import Path
 from typing import Literal
 
 from pydantic import field_validator
@@ -15,7 +14,7 @@ class Settings(BaseSettings):
 
     environment: Literal["local", "ci", "preview", "production"] = "local"
     database_url: str = LOCAL_DATABASE_URL
-    archive_dir: Path = Path("~/niitsel-archive")  # never inside a git repository
+    archive_dir: str = "~/niitsel-archive"  # never inside a git repository
 
     @field_validator("database_url")
     @classmethod
