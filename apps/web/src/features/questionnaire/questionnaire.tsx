@@ -4,9 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { format, messages } from "@/lib/messages";
 import { type Answer, firstOpen, setAnswer, useAnswers } from "./answers";
-import { questionnaire } from "./content";
+import { questionnaire, topicName } from "./content";
 import { LastStep } from "./last-step";
-import { Panel } from "./panel";
+import { OneClick } from "./one-click";
 import { QuestionCard } from "./question-card";
 
 const { questions } = questionnaire;
@@ -39,7 +39,7 @@ export function Questionnaire() {
 
   return (
     <>
-      <Panel className="sm:p-8">
+      <OneClick className="rounded-panel bg-white p-5 shadow-hero sm:p-8">
         <div
           role="progressbar"
           aria-label={messages.question.progressLabel}
@@ -49,7 +49,7 @@ export function Questionnaire() {
           className="mb-5 h-1 overflow-hidden rounded-full bg-line"
         >
           <div
-            className="h-full origin-left bg-brand transition-transform duration-180 ease-calm"
+            className="h-full origin-left bg-ink transition-transform duration-180 ease-calm"
             style={{ transform: `scaleX(${position / LAST})` }}
           />
         </div>
@@ -57,6 +57,7 @@ export function Questionnaire() {
           <QuestionCard
             key={question.code}
             question={question}
+            topic={topicName(question.topic)}
             progress={format(messages.question.progress, { current: position + 1, total: LAST })}
             answer={answers[question.code]}
             focusOnMount={moved !== null}
@@ -88,7 +89,7 @@ export function Questionnaire() {
             {messages.question.carried}
           </p>
         )}
-      </Panel>
+      </OneClick>
       {question && <p className="mt-6 px-1 text-sm text-muted-ink">{messages.scale.help}</p>}
     </>
   );

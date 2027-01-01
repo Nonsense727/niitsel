@@ -69,7 +69,7 @@ function Items({ items }: { items: string[] }) {
   return (
     <ul className="grid gap-3">
       {items.map((item) => (
-        <li key={item} className="border-l-3 border-brand-line pl-4">
+        <li key={item} className="border-l-2 border-ink pl-4">
           {item}
         </li>
       ))}

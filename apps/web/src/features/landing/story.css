@@ -1,87 +1,176 @@
 /*
- * The landing story. Every rule outside the last block draws the finished picture. The last block
- * replays the way to it while the visitor scrolls, on large screens that support scroll timelines.
+ * The landing story. A sentence hangs on a thread from the document it was found in, and comes down
+ * like a plumb bob to its place on the line that the visitor has just used.
+ *
+ * Every rule outside the last block draws the finished picture. The last block replays the way to
+ * it while the visitor scrolls, on large screens that support scroll timelines.
  */
+@property --tone {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
 .story {
   display: grid;
-  gap: 2.5rem;
+  grid-template-columns: minmax(0, 1fr);
   padding-block: 4rem;
 }
-.story-stage {
-  display: grid;
-  gap: 0.875rem;
+/* On a small screen the line comes right after the drawing, before the steps. */
+.story-body {
+  display: contents;
+}
+.story-stage,
+.story-dock {
   width: 100%;
   max-width: 30rem;
+}
+.story-stage {
+  margin-top: 2rem;
+}
+.story-dock {
+  position: relative;
+  order: 1;
 }
 .story-steps {
   display: grid;
   gap: 1.75rem;
+  order: 2;
+  margin-top: 2.5rem;
 }
+
+/* A sheet of paper: square corners, and the text goes on below. */
 .story-stage [data-part="document"] {
-  display: grid;
-  gap: 0.75rem;
-  align-content: start;
-  overflow: hidden;
-}
-/*
- * Two empty places wait for the stance and for the line. The white card that covers a place is a
- * layer of its own, so it can appear without fading the sentence that travels over it.
- */
-.story-stage :is([data-part="stance"], [data-part="gap"]) {
   position: relative;
-  border: 1px dashed var(--color-brand-line);
-  border-radius: var(--radius-card);
-}
-.story-stage :is([data-part="stance"], [data-part="gap"])::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: var(--radius-card);
+  z-index: 1; /* the thread comes from behind it */
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  padding: 1.5rem;
+  border-radius: var(--radius-sheet);
   background: var(--color-white);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-sheet);
+  mask-image: linear-gradient(#000 calc(100% - 2.5rem), transparent);
 }
-.story-stage :is([data-part="stance"], [data-part="gap"]) > * {
-  position: relative;
-}
-.story-stage [data-part="stance"] {
-  display: grid;
-  gap: 0.375rem;
-  align-content: start;
-  padding: calc(1.5rem - 1px); /* together with the border as wide as in the document */
+.story-stage [data-part="carried"] {
+  padding-inline: 1.5rem; /* as in the document, so the sentence moves straight down */
 }
 .story-quote {
-  font-weight: 600;
-  font-size: 1.0625rem;
-  line-height: 1.6;
+  position: relative;
+  font-size: var(--text-body);
+  line-height: 1.4;
 }
-.story-quote span {
-  padding-block: 0.125rem;
-  background: linear-gradient(var(--color-mark), var(--color-mark)) 0 0 / 100% 100% no-repeat;
+.story-facts {
+  position: relative;
+  display: grid;
+  gap: 0.25rem;
+  padding-block: 0.5rem;
+  font-size: var(--text-sm);
+  line-height: 1.25rem;
+}
+/* Above the steps and not beside them, the drawing says which part belongs to which step. */
+.story [data-step] {
+  position: relative;
+}
+.story [data-step]::before {
+  content: attr(data-step) ".";
+  position: absolute;
+  left: -1.25rem;
+  font-weight: 700;
+}
+/* The mark stays on the original, only paler, after the copy has left. */
+.story-mark {
+  --tone: color-mix(in srgb, var(--color-mark) 45%, white);
+  padding-block: 0.1em;
+  background: linear-gradient(var(--tone), var(--tone)) 0 0 / 100% 100% no-repeat;
+}
+[data-part="copy"] > .story-mark {
+  --tone: var(--color-mark);
+}
+
+/*
+ * One thread from the marked sentence down to the name of the candidate. It hangs above the fourth
+ * of five places: 0.75rem of margin and three quarters of the line.
+ */
+.story-shaft {
+  position: relative;
+  z-index: 1; /* over the end of the document */
+  height: 6.375rem;
+  margin-top: -4.375rem; /* the document below its sentence */
+}
+.story [data-part="thread"],
+.story [data-part="plumb"],
+.story-facts::after {
+  width: 2px;
+  margin-left: calc(75% - 0.375rem - 1px);
+  background: var(--color-ink);
+}
+.story [data-part="thread"] {
+  height: 100%;
+}
+.story-facts {
+  padding-right: 32%;
+}
+.story-facts p {
+  z-index: 1;
+  justify-self: start;
+  background: var(--color-surface); /* a long word interrupts the thread */
+}
+.story-facts::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 0.75rem; /* the padding of the sentence, seen from inside it */
+}
+.story [data-part="plumb"] {
+  height: 1.25rem;
+  margin-bottom: -0.5rem; /* down to the name of the candidate */
+}
+.story [data-part="question"] {
+  margin-top: 1rem;
+  font-size: var(--text-sm);
+  line-height: 1.25rem;
+}
+.story [data-part="agreement"] {
+  position: relative;
+  margin-top: 0.75rem;
+  margin-left: 1.5rem;
+  font-size: var(--text-body);
 }
 
 @media screen and (min-width: 64rem) and (min-height: 39rem) {
   .story {
-    --stage: 32rem;
-    --space: calc((100svh - 4rem - var(--stage)) / 2);
-    /* From the sentence in the document to the same sentence in the card. */
-    --travel: 8.4375rem;
-    grid-template: "head stage" auto "steps stage" auto / minmax(0, 1fr) 30rem;
-    column-gap: 6rem;
-    row-gap: 0;
+    --dock: 14.25rem;
+    --sheet: clamp(11.75rem, 26svh, 16rem);
+    --carried: 8.5rem; /* the sentence in two lines, its level, its source, the approval */
+    --free: calc(100svh - 4rem - var(--dock));
+    /* From the sentence in the document, 7.25rem below the header, to its last place. */
+    --travel: calc(var(--free) - var(--carried) - 7.25rem);
+    /* Half way it waits for its approval. On a low window there is no room for that. */
+    --rest: max(0px, (var(--free) - var(--carried) - var(--sheet) - 3rem) * 0.6);
+    display: block;
     padding-block: 0;
     view-timeline: --story block;
     view-timeline-inset: 0; /* otherwise the scroll-padding of the page moves the start */
   }
+  /* A box of its own: the stage may stick inside it, but never under the line. */
+  .story-body {
+    display: grid;
+    grid-template-areas:
+      "head head stage stage stage"
+      "steps steps stage stage stage";
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
   .story-head {
     grid-area: head;
-    display: grid;
-    align-content: end;
-    min-height: 46svh;
-    padding-top: 6rem;
+    min-height: 44svh;
+    padding: 1.5rem 2rem 0 0;
   }
   .story-steps {
     grid-area: steps;
     gap: 0;
+    margin: 0;
+    padding-right: 2rem;
   }
   .story-steps li {
     display: grid;
@@ -90,19 +179,125 @@
   }
   .story-steps li:first-child {
     align-content: start;
-    min-height: 54svh;
-    padding-top: 3rem;
+    min-height: 56svh;
+    padding-top: 2.5rem;
   }
   .story-steps li:last-child {
-    min-height: 100svh;
+    min-height: var(--free);
   }
+  /* Between the header and the line. The sheet is as wide as the way from place three to five. */
   .story-stage {
-    grid-area: stage;
     position: sticky;
-    top: calc(4rem + var(--space));
+    top: 4rem;
+    grid-area: stage;
+    display: grid;
+    grid-template: var(--sheet) minmax(0, 1fr) var(--carried) / 66.667%;
+    justify-content: center;
     align-self: start;
-    grid-template-rows: 11.75rem 9.5rem 9rem;
-    margin-block: calc(4rem + var(--space)) var(--space);
+    max-width: none;
+    height: var(--free);
+    margin: 0;
+    padding-top: 1.5rem;
+  }
+  .story-stage > * {
+    grid-column: 1;
+  }
+  .story-stage [data-part="document"] {
+    grid-row: 1;
+    overflow: clip;
+  }
+  .story-stage [data-part="carried"] {
+    z-index: 2;
+    grid-row: 3;
+  }
+  .story-quote {
+    font-size: var(--text-heading);
+  }
+  .story-facts {
+    padding: 0.375rem 0 0;
+  }
+  .story-facts::after,
+  .story [data-step]::before {
+    content: none; /* the step stands beside its part of the drawing */
+  }
+  /* From below the marked sentence to its copy. Shows only that part of the thread. */
+  .story-shaft {
+    grid-row: 1 / 3;
+    height: auto;
+    margin-top: 9.625rem;
+    overflow: clip;
+  }
+  .story [data-part="thread"] {
+    height: 100%;
+    margin: 0 auto;
+  }
+  .story [data-part="approved"] {
+    padding-right: 0.5rem;
+  }
+  /* The line waits at the lower edge of the window. */
+  .story-dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    max-width: none;
+    height: var(--dock);
+    padding-top: 4.625rem; /* for the question and the names above the line */
+    background: var(--color-surface);
+  }
+  .story [data-part="question"] {
+    position: absolute;
+    top: 0.25rem;
+    width: 66%; /* the thread is at 70% */
+    margin: 0;
+  }
+  /* The last piece of the thread: past the approval and down to the point. */
+  .story [data-part="plumb"] {
+    position: absolute;
+    top: -1.5rem;
+    left: calc(70% - 1px);
+    height: 6.125rem;
+    margin: 0;
+  }
+  .story-dock [data-part="candidate"] .name,
+  .story-dock [data-same] .name {
+    background: var(--color-surface); /* the names interrupt it */
+  }
+  /* The two edges of the window are reached by the line, as under the first question. */
+  .story-dock .axis::before {
+    content: "";
+    position: absolute;
+    inset: 0 -50vw;
+    background: color-mix(in srgb, var(--color-ink) 28%, transparent);
+  }
+  /* Under the piece of tape that it measures, but inside the page. */
+  .story [data-part="agreement"] {
+    width: 36rem;
+    margin-top: 0.5rem;
+    margin-left: clamp(0px, 10% + var(--middle) * 80% - 18rem, 100% - 36rem);
+    font-size: var(--text-subtitle);
+    line-height: 1.25;
+    text-align: center;
+  }
+}
+
+/*
+ * The large drawing has fixed sizes. When readers set wider spacing for all text, it keeps its own,
+ * and the steps beside it, which carry the meaning, follow the reader.
+ */
+@media screen and (min-width: 64rem) and (min-height: 39rem) {
+  .story-stage :is(p, span),
+  .story-dock :is(p, span) {
+    margin-bottom: 0 !important;
+    line-height: 1.25rem !important;
+    letter-spacing: 0 !important;
+    word-spacing: 0 !important;
+  }
+  .story-stage .story-quote,
+  .story-stage .story-mark {
+    line-height: 1.4 !important;
+  }
+  .story-dock [data-part="agreement"] {
+    line-height: 1.25 !important;
   }
 }
 
@@ -111,83 +306,96 @@
   ) {
   @supports (animation-timeline: view()) {
     /* :where() keeps this rule weaker than the ones that name an animation below. */
-    .story-stage :where([data-part], [data-part="marked"] span),
-    .story-stage :is([data-part="stance"], [data-part="gap"])::before {
+    .story-dock,
+    .story :where([data-part], .story-mark) {
       /* No shorthand: Lightning CSS turns `animation: 1ms linear both` into `none`. */
       animation-duration: 1ms;
       animation-timing-function: linear;
       animation-fill-mode: both;
       animation-timeline: --story;
     }
-    /* 1. The sentence is marked. */
-    .story-stage [data-part="marked"] span {
+    /* Above the soft edge of the line. In the still picture it would cover the line instead. */
+    .story-stage {
+      z-index: 2;
+    }
+    /* The line rises when the one of the question above is gone. */
+    .story-dock {
+      box-shadow: 0 -1.5rem 1.5rem var(--color-surface);
+      animation-name: story-rise;
+      animation-range: entry 62% entry 88%;
+    }
+    /* 1. The sentence is marked. The copy lies exactly on the original. */
+    .story .story-mark {
       animation-name: story-mark;
-      animation-range: contain 2% contain 14%;
+      animation-range: contain 2% contain 36%;
     }
-    /* 2. It leaves the document and becomes a stance with its source. */
-    .story-stage [data-part="stance"]::before {
+    /* 2. The copy comes down on its thread and gets its level and its source. */
+    .story [data-part="thread"],
+    .story [data-part="carried"] {
+      animation-name: story-lower;
+      animation-range: contain 21% contain 84%;
+    }
+    .story [data-part="source"] {
       animation-name: story-appear;
-      animation-range: contain 22% contain 32%;
-    }
-    .story-stage [data-part="carried"] {
-      animation-name: story-carry;
-      animation-timing-function: ease-in-out;
-      animation-range: contain 20% contain 34%;
-    }
-    .story-stage [data-part="source"] {
-      animation-name: story-appear;
-      animation-range: contain 33% contain 39%;
+      animation-range: contain 35% contain 41%;
     }
     /* 3. A person approves it. */
-    .story-stage [data-part="approved"] {
+    .story [data-part="approved"] {
       animation-name: story-pop;
-      animation-range: contain 54% contain 62%;
+      animation-range: contain 58% contain 66%;
       transform-origin: 0 50%;
     }
-    /* 4. It lands on the line and is compared with the visitor's answer. */
-    .story-stage [data-part="gap"]::before,
-    .story-stage [data-part="scale"] {
-      animation-name: story-appear;
-      animation-range: contain 74% contain 80%;
-    }
-    .story-stage [data-part="candidate"] {
-      animation-name: story-drop;
-      animation-range: contain 77% contain 87%;
-    }
-    .story-stage [data-part="you"] {
-      animation-name: story-pop;
-      animation-range: contain 85% contain 91%;
+    /* 4. It comes down all the way, and the tape measures the gap to the visitor's answer. */
+    .story [data-part="plumb"] {
+      animation-name: story-reach;
+      animation-range: contain 84% contain 89%;
       transform-origin: 0 0;
     }
-    .story-stage [data-part="line"] {
-      animation-name: story-grow;
-      animation-range: contain 90% contain 96%;
-    }
-    .story-stage [data-part="agreement"] {
+    .story [data-part="candidate"] {
       animation-name: story-appear;
-      animation-range: contain 94% contain 99%;
+      animation-range: contain 88% contain 90%;
+    }
+    .story [data-part="line"] {
+      animation-name: story-unroll;
+      animation-range: contain 90% contain 97%;
+    }
+    .story [data-part="agreement"] {
+      animation-name: story-appear;
+      animation-range: contain 95% contain 99%;
     }
   }
 }
 
-@keyframes story-mark {
+@keyframes story-rise {
   from {
+    translate: 0 calc(100% + 3rem);
+  }
+}
+@keyframes story-mark {
+  0% {
+    --tone: var(--color-mark);
     background-size: 0 100%;
+  }
+  35%,
+  56% {
+    --tone: var(--color-mark);
+    background-size: 100% 100%;
+  }
+}
+@keyframes story-lower {
+  0% {
+    transform: translateY(calc(-1 * var(--travel)));
+    animation-timing-function: ease-in-out;
+  }
+  24%,
+  84% {
+    transform: translateY(calc(-1 * var(--rest)));
+    animation-timing-function: ease-in-out;
   }
 }
 @keyframes story-appear {
   from {
     opacity: 0;
-  }
-}
-@keyframes story-carry {
-  0% {
-    opacity: 0;
-    transform: translateY(calc(-1 * var(--travel)));
-  }
-  2% {
-    opacity: 1;
-    transform: translateY(calc(-1 * var(--travel)));
   }
 }
 @keyframes story-pop {
@@ -196,17 +404,16 @@
     scale: 0.8;
   }
 }
-@keyframes story-drop {
+@keyframes story-reach {
   from {
-    opacity: 0;
-    transform: translateY(-7rem);
-  }
-  30% {
-    opacity: 1;
+    scale: 1 0;
   }
 }
-@keyframes story-grow {
+@keyframes story-unroll {
   from {
-    scale: 0 1;
+    clip-path: var(--rolled-up);
+  }
+  to {
+    clip-path: inset(0); /* `none` cannot be blended with the start */
   }
 }

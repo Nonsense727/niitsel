@@ -54,25 +54,25 @@ export function CandidateCard({ candidate, answered, answers }: Props) {
           </p>
         ))}
 
-        <dl className="mt-5 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+        <dl className="mt-5 grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
           {candidate.topics.map((topic) => (
-            <div key={topic.topic} className="flex items-baseline justify-between gap-4">
-              <dt className="text-sm leading-snug">{topicName(topic.topic)}</dt>
-              <dd className="flex-none text-sm font-semibold tabular-nums">
-                {topic.percent === null ? (
-                  <span className="font-normal text-muted-ink">
-                    {topic.compared === 0 ? text.topicNotCompared : text.topicNoPercent}
-                  </span>
-                ) : (
-                  `${topic.percent}%`
-                )}
-              </dd>
+            // The value stays beside the topic, and takes a row of its own only when there is no
+            // room for the longest word of both.
+            <div key={topic.topic} className="flex flex-wrap items-baseline gap-x-4">
+              <dt className="min-w-min flex-1 text-sm leading-snug">{topicName(topic.topic)}</dt>
+              {topic.percent === null ? (
+                <dd className="ml-auto text-right text-sm leading-snug text-muted-ink">
+                  {topic.compared === 0 ? text.topicNotCompared : text.topicNoPercent}
+                </dd>
+              ) : (
+                <dd className="ml-auto text-sm font-semibold tabular-nums">{topic.percent}%</dd>
+              )}
             </div>
           ))}
         </dl>
 
         <details className="mt-4 border-t border-line pt-1">
-          <summary className="disclosure font-semibold text-brand">{text.details}</summary>
+          <summary className="disclosure font-semibold">{text.details}</summary>
           <ol className="divide-y divide-line">
             {candidate.questions.map((question) => (
               <QuestionDetail
@@ -114,7 +114,7 @@ function MatchLine({ percent }: { percent: string | null }) {
       />
       {percent !== null && (
         <div
-          className="fill absolute top-1/2 size-5 -translate-1/2 rounded-full bg-brand"
+          className="mark mark-candidate absolute top-1/2 -translate-1/2 [--mark:1.25rem]"
           style={{ left: `${percent}%` }}
         />
       )}
@@ -146,14 +146,14 @@ function QuestionDetail({
             </p>
             <blockquote
               cite={stance.evidence.url}
-              className="mt-3 border-l-3 border-brand-line pl-3 text-sm leading-normal"
+              className="mt-3 border-l-2 border-ink pl-3 text-sm leading-normal"
             >
               «{stance.quote}»
               <footer className="mt-1">
                 <a
                   href={stance.evidence.url}
                   rel="noreferrer"
-                  className="text-brand underline underline-offset-3"
+                  className="underline underline-offset-3"
                 >
                   {format(text.source, {
                     title: stance.evidence.title,

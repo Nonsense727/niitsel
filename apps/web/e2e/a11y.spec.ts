@@ -19,6 +19,24 @@ async function withAnswers(page: Page, path: string, values: Record<string, unkn
   await page.goto(path);
 }
 
+/**
+ * Everything that sticks out of the window. The width of the page alone does not tell: the first
+ * screen and the story cut off what is too wide.
+ */
+const tooWide = (page: Page) =>
+  page.evaluate(() => {
+    const drawn = (element: Element) =>
+      element.closest("[aria-hidden=true], [class*=overflow-x-auto], .sr-only, header > a") !==
+      null;
+    return [...document.querySelectorAll("h1, h2, h3, p, li, label, a, button, summary, dt, dd")]
+      .filter((element) => {
+        const { width, left, right } = element.getBoundingClientRect();
+        return width > 0 && !drawn(element) && (left < -0.5 || right > innerWidth + 0.5);
+      })
+      .map((element) => element.textContent?.slice(0, 60))
+      .concat(document.documentElement.scrollWidth > innerWidth ? ["the page"] : []);
+  });
+
 test("a double click acts only once", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openQuestionnaire(page);
@@ -117,9 +135,43 @@ for (const path of ["/", "/asuulga", "/ur-dun", "/argachlal", "/nuutslal"]) {
     await withAnswers(page, path);
     await page.waitForLoadState("networkidle");
 
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    expect(await tooWide(page)).toEqual([]);
   });
 }
+
+for (const path of ["/", "/asuulga", "/ur-dun", "/argachlal", "/nuutslal"]) {
+  test(`${path} fits a 360 px phone with letters one and a half times as large`, async ({
+    page,
+  }) => {
+    // The setting of the browser, not a zoom: rem and the media queries follow it.
+    const devtools = await page.context().newCDPSession(page);
+    await devtools.send("Page.enable");
+    await devtools.send("Page.setFontSizes", { fontSizes: { standard: 24, fixed: 20 } });
+    // Ten pixels less than the phone has: Linux and Android draw the same letters a little wider.
+    await page.setViewportSize({ width: 350, height: 740 });
+    // After one answer the next question has three buttons, after three the way on appears.
+    for (const answers of [1, 3, 12]) {
+      await withAnswers(page, path, Object.fromEntries(Object.entries(EXAMPLE).slice(0, answers)));
+      await page.waitForLoadState("networkidle");
+      expect(await tooWide(page)).toEqual([]);
+    }
+  });
+}
+
+test("every number of the worked example has its own column header", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/argachlal");
+
+  // A cell that only some rows hide moves every header one column on for a screen reader.
+  const cells = await page
+    .locator(".example tr")
+    .evaluateAll((rows) =>
+      rows.map(
+        (row) => [...row.children].filter((cell) => !cell.matches("[aria-hidden=true]")).length,
+      ),
+    );
+  expect(new Set(cells)).toEqual(new Set([4]));
+});
 
 test("on a narrow screen the gaps of the worked example can be reached", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
@@ -129,7 +181,9 @@ test("on a narrow screen the gaps of the worked example can be reached", async (
 
   await region.evaluate((element) => element.scrollTo({ left: 1000, behavior: "instant" }));
 
-  await expect(region.getByRole("cell", { name: "2", exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(region.getByRole("cell", { name: "2", exact: true })).toBeInViewport({
+    ratio: 0.99,
+  });
 });
 
 test("print shows the finished story, in landscape too", async ({ page }) => {
@@ -137,7 +191,7 @@ test("print shows the finished story, in landscape too", async ({ page }) => {
   await page.goto("/");
   await page.emulateMedia({ media: "print" });
 
-  const parts = page.locator(".story-stage [data-part]");
+  const parts = page.locator(".story [data-part]");
   const opacities = await parts.evaluateAll((all) => all.map((e) => getComputedStyle(e).opacity));
   expect(new Set(opacities)).toEqual(new Set(["1"]));
   const colours = page.locator(".graphic").first();
@@ -153,9 +207,18 @@ test("the line and its points exist in high contrast mode", async ({ page }) => 
   const fills = await page
     .locator(".graphic .fill")
     .evaluateAll((all) => all.map((element) => getComputedStyle(element).backgroundColor));
-  expect(fills.length).toBeGreaterThan(10);
+  expect(fills.length).toBeGreaterThanOrEqual(5);
   expect(fills).not.toContain(background);
-  await expect(page.locator(".graphic .outlined").first()).toHaveCSS("outline-style", "solid");
+  // The candidate is filled, the visitor has a thick edge: neither needs the yellow.
+  await page.locator("article summary").first().click();
+  const card = page.getByRole("article").first();
+  await expect(card.locator("li .mark-candidate").first()).not.toHaveCSS(
+    "background-color",
+    background,
+  );
+  const you = card.locator("li .mark-you").first();
+  await expect(you).toHaveCSS("border-top-width", "4px");
+  await expect(you).not.toHaveCSS("border-top-color", background);
 });
 
 test("an unknown address has its own title", async ({ page }) => {

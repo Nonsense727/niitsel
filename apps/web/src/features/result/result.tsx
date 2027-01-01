@@ -118,7 +118,7 @@ function Candidates({ result, answers }: { result: MatchResponse; answers: Answe
           </label>
         ))}
       </fieldset>
-      <ol className="mt-5 grid gap-4">
+      <ol className="mt-5 grid grid-cols-1 gap-4">
         {candidates.map((candidate) => (
           <CandidateCard
             key={candidate.code}
@@ -132,12 +132,13 @@ function Candidates({ result, answers }: { result: MatchResponse; answers: Answe
       <p className="mt-8 max-w-reading text-sm leading-normal text-pretty text-muted-ink">
         {text.disclaimer}
       </p>
-      <div className="mt-4 -ml-5 flex flex-wrap">
-        <ButtonLink look="quiet" href="/asuulga">
+      <div className="mt-4 -ml-3 flex flex-wrap">
+        <ButtonLink look="quiet" className="px-3" href="/asuulga">
           {text.edit}
         </ButtonLink>
         <Button
           look="quiet"
+          className="px-3"
           onClick={() => {
             clearAnswers();
             focusTitle();
@@ -145,7 +146,7 @@ function Candidates({ result, answers }: { result: MatchResponse; answers: Answe
         >
           {text.clear}
         </Button>
-        <ButtonLink look="quiet" href="/argachlal">
+        <ButtonLink look="quiet" className="px-3" href="/argachlal">
           {messages.nav.method}
         </ButtonLink>
       </div>
