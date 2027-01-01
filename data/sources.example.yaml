@@ -1,0 +1,26 @@
+# The form of the list that `make archive` reads. All names and addresses here are invented.
+# The real list names real parties and people, so it never lies in this public repository:
+#   cp data/sources.example.yaml ~/niitsel-archive/sources.yaml
+#
+# Only public programmes, official statements and pages of official bodies, parties and candidates.
+# No news articles and nothing behind a login. List the same kinds of pages for every candidate.
+# Only these addresses are asked for. No link is followed, so list a page and its PDF separately.
+sources:
+  - code: commission # short and lasting: the records of this source lie in a folder of this name
+    name: Жишээ сонгуулийн байгууллага
+    publisher: official # official, party or candidate
+    addresses:
+      - https://commission.example.org/
+      - https://commission.example.org/programmes/first.pdf
+
+  - code: party-1
+    name: Жишээ нам 1
+    publisher: party
+    addresses:
+      - https://party-1.example.org/programme
+
+  - code: candidate-a
+    name: Нэр дэвшигч А
+    publisher: candidate
+    addresses:
+      - https://candidate-a.example.org/

@@ -8,6 +8,11 @@
 .DS_Store
 .vercel/
 
+# collected documents and the real list of sources belong outside the repository;
+# these lines only catch a mistake
+niitsel-archive/
+sources.yaml
+
 # personal Claude Code files
 .claude/settings.local.json
 .claude/worktrees/

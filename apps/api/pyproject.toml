@@ -81,4 +81,14 @@ forbidden_modules = ["fastapi", "sqlalchemy", "pydantic", "logging", "niitsel.db
 [[tool.importlinter.contracts]]
 name = "Modules do not reach into each other"
 type = "independence"
-modules = ["niitsel.modules.questionnaire", "niitsel.modules.matching"]
+modules = [
+  "niitsel.modules.questionnaire",
+  "niitsel.modules.matching",
+  "niitsel.modules.collection",
+]
+
+[[tool.importlinter.contracts]]
+name = "The website cannot reach the evidence archive"
+type = "forbidden"
+source_modules = ["niitsel.main"]
+forbidden_modules = ["niitsel.modules.collection"]
