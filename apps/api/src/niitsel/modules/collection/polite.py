@@ -41,7 +41,6 @@ KEPT_HEADERS = (
     "etag",
     "last-modified",
 )
-VAGUE_TYPES = {"", "application/octet-stream", "application/force-download", "application/download"}
 PDF_START = b"%PDF-"
 
 _random = SystemRandom()
@@ -164,6 +163,7 @@ class Fetcher:
             headers = {
                 "Host": parts.netloc,
                 "User-Agent": USER_AGENT,
+                "Accept": "*/*",
                 "Accept-Encoding": "identity",
                 "Accept-Language": "mn",
                 "Connection": "close",
@@ -174,7 +174,7 @@ class Fetcher:
                     self._left_alone[host] = f"HTTP {response.status}, the server is busy"
                     raise FailedError(self._left_alone[host])
                 yield response
-        except (OSError, HTTPException, UnicodeError) as error:
+        except (OSError, HTTPException, ValueError) as error:
             raise FailedError(_in_words(error)) from error
         finally:
             if connection is not None:
@@ -228,7 +228,7 @@ def _read_answer(address: str, response: HTTPResponse, now: Callable[[], float])
         raise RefusedError(f"comes only as {encoding}, and those are not the bytes of the document")
     kind = response.headers.get("content-type", "").split(";")[0].strip().lower()
     start = response.read(len(PDF_START))
-    if kind in VAGUE_TYPES and start == PDF_START:
+    if start == PDF_START:  # often sent under another type
         kind = "application/pdf"
     if kind not in DOCUMENT_TYPES:
         raise RefusedError(f"the type is {kind or 'not given'}, and we keep only documents")

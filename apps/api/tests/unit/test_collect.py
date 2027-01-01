@@ -227,6 +227,14 @@ def test_the_report_names_everything_that_needs_a_look(web: LocalWeb, archive: A
     )
 
 
+def test_the_report_says_where_a_redirect_ended(web: LocalWeb, archive: Archive) -> None:
+    web.page("commission.example.org/", "", 302, location="/programme")
+
+    text = report(run(web, archive, sources=one("https://commission.example.org/")))
+
+    assert f"  commission  https://commission.example.org/\n    leads to {PAGE}\n" in text
+
+
 def test_an_unchanged_shell_is_reported_every_time(web: LocalWeb, archive: Archive) -> None:
     web.page("commission.example.org/programme", "<div id=root></div>", **HTML)
     run(web, archive, day=19, sources=one(PAGE))

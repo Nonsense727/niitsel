@@ -140,6 +140,8 @@ def report(visits: Sequence[Visit]) -> str:
             lines.append(f"{outcome} ({len(shown)})")
         for visit in shown:
             lines.append(f"  {visit.source}  {visit.address}")
+            if visit.final_address not in ("", visit.address):
+                lines.append(f"    leads to {visit.final_address}")
             if outcome in ("new", "changed"):
                 lines.append(f"    {visit.file}, {visit.size:,} bytes")
             if visit.note:

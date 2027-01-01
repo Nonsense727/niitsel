@@ -21,7 +21,7 @@ Before a pull request: `make check`, and `make e2e` when a page changed. On 8 GB
 | new, changed | a copy was stored | open the file once: is the text really there? |
 | unchanged | the same as last time | nothing |
 | gone | the page was taken down, our copy stays | nothing |
-| failed | no network, a broken server or a mistyped address | correct it or run again later |
+| failed | no network, a broken server, a mistyped address, or the whole site is gone | correct it or run again later |
 | refused | robots.txt or the server says no, or it is not a document | save it by hand, never work around it |
 | almost no text | the page is built in the browser, so the copy is empty | save it by hand |
 

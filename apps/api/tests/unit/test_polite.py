@@ -270,8 +270,8 @@ def test_other_types_are_refused(web: LocalWeb, content_type: str) -> None:
         web.fetcher().fetch("https://example.org/file")
 
 
-@pytest.mark.parametrize("content_type", ["application/octet-stream", ""])
-def test_a_pdf_under_a_vague_type_is_still_a_pdf(web: LocalWeb, content_type: str) -> None:
+@pytest.mark.parametrize("content_type", ["application/octet-stream", "", "text/html"])
+def test_a_pdf_is_a_pdf_whatever_the_server_calls_it(web: LocalWeb, content_type: str) -> None:
     web.page("example.org/file", b"%PDF-1.7 programme", content_type=content_type)
 
     answer = web.fetcher().fetch("https://example.org/file")
@@ -366,6 +366,7 @@ def invalid_certificate() -> ssl.SSLCertVerificationError:
         (ConnectionResetError(54, "Connection reset by peer"), "Connection reset by peer"),
         (BadStatusLine("what?"), "what?"),
         (invalid_certificate(), "certificate is not valid .self-signed"),
+        (ValueError("Invalid header value"), "Invalid header value"),
     ],
 )
 def test_trouble_is_told_in_words(trouble: Exception, words: str) -> None:
