@@ -147,7 +147,8 @@ for (const path of ["/", "/asuulga", "/ur-dun", "/argachlal", "/nuutslal"]) {
     const devtools = await page.context().newCDPSession(page);
     await devtools.send("Page.enable");
     await devtools.send("Page.setFontSizes", { fontSizes: { standard: 24, fixed: 20 } });
-    await page.setViewportSize({ width: 360, height: 740 });
+    // Ten pixels less than the phone has: Linux and Android draw the same letters a little wider.
+    await page.setViewportSize({ width: 350, height: 740 });
     // After one answer the next question has three buttons, after three the way on appears.
     for (const answers of [1, 3, 12]) {
       await withAnswers(page, path, Object.fromEntries(Object.entries(EXAMPLE).slice(0, answers)));

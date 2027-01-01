@@ -56,14 +56,16 @@ export function CandidateCard({ candidate, answered, answers }: Props) {
 
         <dl className="mt-5 grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
           {candidate.topics.map((topic) => (
-            <div key={topic.topic} className="flex items-baseline justify-between gap-4">
-              <dt className="text-sm leading-snug">{topicName(topic.topic)}</dt>
+            // The value stays beside the topic, and takes a row of its own only when there is no
+            // room for the longest word of both.
+            <div key={topic.topic} className="flex flex-wrap items-baseline gap-x-4">
+              <dt className="min-w-min flex-1 text-sm leading-snug">{topicName(topic.topic)}</dt>
               {topic.percent === null ? (
-                <dd className="text-right text-sm leading-snug text-muted-ink">
+                <dd className="ml-auto text-right text-sm leading-snug text-muted-ink">
                   {topic.compared === 0 ? text.topicNotCompared : text.topicNoPercent}
                 </dd>
               ) : (
-                <dd className="text-sm font-semibold tabular-nums">{topic.percent}%</dd>
+                <dd className="ml-auto text-sm font-semibold tabular-nums">{topic.percent}%</dd>
               )}
             </div>
           ))}
