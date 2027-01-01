@@ -18,7 +18,7 @@ Before a pull request: `make check`, and `make e2e` when a page changed. On 8 GB
 
 | The report says | It means | What to do |
 |---|---|---|
-| new, changed | a copy was stored | open the file once: is the text really there? |
+| new, changed | a copy was stored | open the file once: is the text really there? A page that prints today's date counts as changed every day |
 | unchanged | the same as last time | nothing |
 | gone | the page was taken down, our copy stays | nothing |
 | failed | no network, a broken server, a mistyped address, or the whole site is gone | correct it or run again later. If it fails twice, or its certificate is not valid, save it by hand |
