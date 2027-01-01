@@ -24,6 +24,8 @@ export interface Answers {
 const EMPTY: Answers = { answers: {}, importance: {} };
 
 let current: Answers = EMPTY;
+/** The stored text that `current` was read from or written to. */
+let saved: string | null = null;
 let loaded = false;
 const listeners = new Set<() => void>();
 
@@ -56,7 +58,8 @@ function read(): Answers {
   if (!loaded) {
     loaded = true;
     try {
-      current = parse(sessionStorage.getItem(STORAGE_KEY));
+      saved = sessionStorage.getItem(STORAGE_KEY);
+      current = parse(saved);
     } catch {
       // Storage can be switched off. The answers then live in memory only.
     }
@@ -68,12 +71,11 @@ function write(next: Answers) {
   loaded = true;
   current = next;
   try {
-    if (next === EMPTY) sessionStorage.removeItem(STORAGE_KEY);
-    else
-      sessionStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ version: questionnaire.version, ...next }),
-      );
+    const text =
+      next === EMPTY ? null : JSON.stringify({ version: questionnaire.version, ...next });
+    if (text === null) sessionStorage.removeItem(STORAGE_KEY);
+    else sessionStorage.setItem(STORAGE_KEY, text);
+    saved = text;
   } catch {
     // See read().
   }
@@ -94,6 +96,25 @@ export function clearAnswers() {
   write(EMPTY);
 }
 
+function changedElsewhere(): boolean {
+  try {
+    return sessionStorage.getItem(STORAGE_KEY) !== saved;
+  } catch {
+    return false; // See read().
+  }
+}
+
+if (typeof window !== "undefined") {
+  // A page that returns from the back-forward cache still has the answers it had when it was left.
+  // They may have been deleted since, on another page of this tab. Otherwise nothing happens: the
+  // result that the visitor left through a source link stays as it was.
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted || !changedElsewhere()) return;
+    loaded = false;
+    for (const listener of listeners) listener();
+  });
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -111,6 +132,13 @@ export function useHydrated(): boolean {
     () => true,
     () => false,
   );
+}
+
+/** How many questions have an answer, and how many need one (docs/methodology.md, rule 1). */
+export function coverage(answers: Answers["answers"]) {
+  const answered = Object.values(answers).filter((answer) => answer !== "skipped").length;
+  const required = Math.ceil(questionnaire.questions.length / 2);
+  return { answered, required, enough: answered >= required };
 }
 
 /** Position of the first question without an answer; the number of questions when none is left. */

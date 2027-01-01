@@ -1,6 +1,8 @@
 """Writes the fictional demo data into the database. Safe to repeat."""
 
-from sqlalchemy import delete, exists, func, select
+from typing import Any
+
+from sqlalchemy import delete, exists, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -23,13 +25,24 @@ def seed(session: Session, demo: DemoData) -> None:
         raise RuntimeError("refusing to mix demo data with real candidates")
 
     survey, people = demo.questionnaire, demo.people
+    # Only one version may be published, so another one steps back first.
     session.execute(
-        insert(QuestionnaireVersion)
-        .values(number=survey.version, status="published", published_at=func.now())
-        .on_conflict_do_nothing(index_elements=[QuestionnaireVersion.number])
+        update(QuestionnaireVersion)
+        .where(
+            QuestionnaireVersion.status == "published",
+            QuestionnaireVersion.number != survey.version,
+        )
+        .values(status="archived")
     )
+    version = insert(QuestionnaireVersion).values(
+        number=survey.version, status="published", published_at=func.now()
+    )
+    # Seeding the same version again does not change the day it was published.
+    first_day = func.coalesce(QuestionnaireVersion.published_at, version.excluded.published_at)
     version_id = session.scalars(
-        select(QuestionnaireVersion.id).where(QuestionnaireVersion.number == survey.version)
+        version.on_conflict_do_update(
+            index_elements=["number"], set_={"status": "published", "published_at": first_day}
+        ).returning(QuestionnaireVersion.id)
     ).one()
     topics = _upsert(
         session,
@@ -72,7 +85,18 @@ def seed(session: Session, demo: DemoData) -> None:
         ],
     )
 
-    session.execute(delete(Stance).where(Stance.candidate_id.in_(candidates.values())))
+    # What left the seed files leaves the database too. Otherwise the API would still serve it
+    # under the same version number as the static pages, which no longer have it.
+    demo_candidates = select(Candidate.id).where(Candidate.is_demo)
+    session.execute(delete(Stance).where(Stance.candidate_id.in_(demo_candidates)))
+    session.execute(
+        delete(Question).where(
+            Question.questionnaire_version_id == version_id, Question.code.not_in(list(questions))
+        )
+    )
+    session.execute(
+        delete(Candidate).where(Candidate.is_demo, Candidate.code.not_in(list(candidates)))
+    )
     base_url = {source.code: str(source.base_url) for source in people.sources}
     for person in people.candidates:
         documents = _upsert(
@@ -108,7 +132,7 @@ def _upsert(
     table: type[Base],
     rows: list[dict[str, object]],
     key: tuple[str, ...] = ("code",),
-) -> dict[str, int]:
+) -> dict[Any, int]:
     """Inserts or updates by natural key and returns the last key column mapped to the row id."""
     statement = insert(table).values(rows)
     changed = {column: statement.excluded[column] for column in rows[0] if column not in key}

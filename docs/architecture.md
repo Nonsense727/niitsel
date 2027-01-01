@@ -72,7 +72,7 @@ The other tables of the thesis arrive with their features: accounts and consent,
 | Fewer than half answered: no result | `calculator.py` | `test_calculator.py` |
 | Below 30% coverage: not enough information | `calculator.py` | `test_calculator.py` |
 | No aggregated statistics | no table, no route | `tests/policy/test_no_aggregates.py` |
-| Answers are not kept | no table, no log, one `sessionStorage` key | `tests/policy/test_answers_leave_no_trace.py`, `e2e/flow.spec.ts` |
+| Answers are not kept or sent elsewhere | no table, no log, one `sessionStorage` key, Content-Security-Policy in `next.config.ts` | `tests/policy/test_answers_leave_no_trace.py`, `e2e/flow.spec.ts` |
 | Same format for every candidate | `schemas.py`, `candidate-card.tsx` | `tests/policy/test_equal_treatment.py`, `e2e/flow.spec.ts` |
 | Works without an LLM | import boundaries | `make lint` |
 | Mongolian Cyrillic, phone and desktop | `mn.json`, `fonts.ts` | `messages.test.ts`, `e2e/pages.spec.ts`, `e2e/landing.spec.ts` |

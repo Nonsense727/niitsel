@@ -31,7 +31,7 @@ Identical cards: same size, fields, topics and order for everyone. No rank numbe
 
 ## What makes a page look cheap, and is not allowed
 
-Gradient text and purple-blue hero gradients. Three identical icon cards. Everything fading up on scroll. A badge with a sparkle above the headline. Invented numbers, logos or testimonials. Glass panels, glow, heavy shadows. A picture of the product instead of the product. Vague slogans such as "ухаалаг" or "хувьсгалт".
+Gradient text and loud hero gradients; the only gradient is the faint tint behind the hero. Three identical icon cards. Everything fading up on scroll. A badge with a sparkle above the headline. Invented numbers, logos or testimonials. Glass panels, glow, heavy shadows. A picture of the product instead of the product. Vague slogans such as "ухаалаг" or "хувьсгалт".
 
 ## Budget
 

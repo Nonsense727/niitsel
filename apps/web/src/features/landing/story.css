@@ -59,7 +59,7 @@
   background: linear-gradient(var(--color-mark), var(--color-mark)) 0 0 / 100% 100% no-repeat;
 }
 
-@media (min-width: 64rem) and (min-height: 39rem) {
+@media screen and (min-width: 64rem) and (min-height: 39rem) {
   .story {
     --stage: 32rem;
     --space: calc((100svh - 4rem - var(--stage)) / 2);
@@ -70,6 +70,7 @@
     row-gap: 0;
     padding-block: 0;
     view-timeline: --story block;
+    view-timeline-inset: 0; /* otherwise the scroll-padding of the page moves the start */
   }
   .story-head {
     grid-area: head;
@@ -105,7 +106,9 @@
   }
 }
 
-@media (min-width: 64rem) and (min-height: 39rem) and (prefers-reduced-motion: no-preference) {
+@media screen and (min-width: 64rem) and (min-height: 39rem) and (
+    prefers-reduced-motion: no-preference
+  ) {
   @supports (animation-timeline: view()) {
     /* :where() keeps this rule weaker than the ones that name an animation below. */
     .story-stage :where([data-part], [data-part="marked"] span),

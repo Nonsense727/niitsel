@@ -10,13 +10,13 @@ export default function LandingPage() {
   return (
     <>
       <section className="hero">
-        <div className="page grid gap-10 pt-10 pb-16 lg:grid-cols-[minmax(0,1fr)_31rem] lg:items-center lg:gap-16 lg:pt-18 lg:pb-24">
+        <div className="page grid gap-7 pt-7 pb-16 lg:grid-cols-[minmax(0,1fr)_31rem] lg:items-center lg:gap-16 lg:pt-18 lg:pb-24">
           <div>
             <h1 className="text-display">{text.title}</h1>
-            <p className="mt-5 max-w-[34rem] text-lead">
+            <p className="mt-4 max-w-[34rem] text-lead lg:mt-5">
               {format(text.lead, { total: questionnaire.questions.length })}
             </p>
-            <p className="mt-4 text-sm text-muted-ink">{text.note}</p>
+            <p className="mt-3 text-sm text-muted-ink lg:mt-4">{text.note}</p>
           </div>
           <HeroCard />
         </div>

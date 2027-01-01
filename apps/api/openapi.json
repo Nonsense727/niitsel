@@ -201,27 +201,20 @@
             "type": "array",
             "title": "Topics"
           },
-          "closest_topic": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Closest Topic"
+          "closest_topics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Closest Topics",
+            "description": "Every topic with the highest percentage. Empty when all topics are equal."
           },
-          "farthest_topic": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Farthest Topic"
+          "farthest_topics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Farthest Topics"
           },
           "missing_important_topics": {
             "items": {
@@ -247,8 +240,8 @@
           "compared",
           "few_compared",
           "topics",
-          "closest_topic",
-          "farthest_topic",
+          "closest_topics",
+          "farthest_topics",
           "missing_important_topics",
           "questions"
         ],

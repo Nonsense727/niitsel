@@ -27,6 +27,10 @@
   --text-title--line-height: 1.2;
   --text-title--letter-spacing: -0.016em;
   --text-title--font-weight: 700;
+  --text-subtitle: clamp(1.25rem, 1.1rem + 0.7vw, 1.75rem);
+  --text-subtitle--line-height: 1.25;
+  --text-subtitle--letter-spacing: -0.012em;
+  --text-subtitle--font-weight: 700;
   --text-heading: clamp(1.1875rem, 1.1rem + 0.4vw, 1.375rem);
   --text-heading--line-height: 1.35;
   --text-heading--letter-spacing: -0.008em;
@@ -110,6 +114,9 @@
 }
 
 @layer base {
+  html {
+    scroll-padding-top: 5rem; /* the header is 4rem high and stays on top */
+  }
   body {
     @apply bg-background text-foreground font-sans text-body;
   }
@@ -195,6 +202,22 @@
   background:
     radial-gradient(60rem 32rem at 78% -8rem, var(--color-brand-soft), transparent 70%),
     linear-gradient(#fcfbfe, #fff 70%);
+}
+
+/*
+ * The line and its points are drawn with backgrounds and shadows. Printers leave those out unless
+ * asked, and high contrast modes replace them. Outside the layers, or the utilities would win.
+ */
+.graphic {
+  print-color-adjust: exact;
+}
+@media (forced-colors: active) {
+  .graphic .fill {
+    background-color: CanvasText;
+  }
+  .graphic .outlined {
+    outline: 2px solid CanvasText;
+  }
 }
 
 /* Radio buttons: the ring is the input itself, the whole cell is the target. */

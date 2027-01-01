@@ -73,8 +73,10 @@ class CandidateResult(BaseModel):
     compared: int = Field(description="Questions that both sides answered")
     few_compared: bool
     topics: list[TopicResult]
-    closest_topic: str | None
-    farthest_topic: str | None
+    closest_topics: list[str] = Field(
+        description="Every topic with the highest percentage. Empty when all topics are equal."
+    )
+    farthest_topics: list[str]
     missing_important_topics: list[str]
     questions: list[QuestionResult]
 
