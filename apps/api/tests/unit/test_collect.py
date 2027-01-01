@@ -14,6 +14,7 @@ from niitsel.modules.collection.service import collect, plan, report
 TEXT = "Хөтөлбөрийн эхний хуудас. " * 20
 HTML = {"content_type": "text/html; charset=utf-8"}
 PDF = {"content_type": "application/pdf"}
+PROGRAMME = b"%PDF-1.7 first %%EOF"
 PAGE = "https://commission.example.org/programme"
 FILE = "https://party.example.org/first.pdf"
 
@@ -23,7 +24,7 @@ def web() -> Iterator[LocalWeb]:
     with local_web() as web:
         web.page("commission.example.org/programme", TEXT, **HTML)
         dated = {"etag": '"v1"', "last_modified": "Mon, 18 Jan 2027 01:00:00 GMT", **PDF}
-        web.page("party.example.org/first.pdf", b"%PDF-1.7 first", **dated)
+        web.page("party.example.org/first.pdf", PROGRAMME, **dated)
         yield web
 
 
@@ -59,11 +60,11 @@ def test_a_first_run_keeps_everything_with_a_record(web: LocalWeb, archive: Arch
 
     assert (page.outcome, file.outcome) == ("new", "new")
     assert (archive.folder / page.file).read_bytes() == TEXT.encode()
-    assert (archive.folder / file.file).read_bytes() == b"%PDF-1.7 first"
+    assert (archive.folder / file.file).read_bytes() == PROGRAMME
     assert archive.newest_copies() == {PAGE: page, FILE: file}
     assert file.source == "party-1"
     assert file.address == file.final_address == FILE
-    assert (file.status, file.type, file.size) == (200, "application/pdf", 14)
+    assert (file.status, file.type, file.size) == (200, "application/pdf", 20)
     assert file.headers["etag"] == '"v1"'
     assert file.visited_at.date().isoformat() == "2027-01-19"
 
@@ -139,7 +140,7 @@ def test_a_host_without_an_answer_has_failed(web: LocalWeb, archive: Archive) ->
 
 
 def test_the_same_document_at_two_addresses_is_stored_once(web: LocalWeb, archive: Archive) -> None:
-    web.page("commission.example.org/copy.pdf", b"%PDF-1.7 first", **PDF)
+    web.page("commission.example.org/copy.pdf", PROGRAMME, **PDF)
     sources = one("https://commission.example.org/copy.pdf") + SOURCES[1:]
 
     copy, file = run(web, archive, sources=sources)
@@ -180,11 +181,65 @@ def test_a_redirect_is_kept_with_both_addresses(web: LocalWeb, archive: Archive)
 def test_an_empty_shell_is_pointed_out(
     web: LocalWeb, archive: Archive, page: str | bytes, empty: bool
 ) -> None:
-    web.page("commission.example.org/programme", page, **HTML)
+    web.page("commission.example.org/programme", page, etag='"v1"', **HTML)
 
     for day in (19, 20):
         [visit] = run(web, archive, day, one(PAGE))
         assert visit.note.startswith("almost no text") == empty
+
+
+@pytest.mark.parametrize("status", [404, 403, 500])
+@pytest.mark.parametrize("damage", ["missing", "damaged"])
+def test_a_lost_copy_is_not_called_a_copy(
+    web: LocalWeb, archive: Archive, status: int, damage: str
+) -> None:
+    [first] = run(web, archive, day=19, sources=one(PAGE))
+    file = archive.folder / first.file
+    file.unlink()
+    if damage == "damaged":
+        file.write_bytes(b"half")
+    web.page("commission.example.org/programme", "", status)
+
+    assert f"  {PAGE}  the copy of 2027-01-19 08:00 is missing or damaged" in plan(
+        one(PAGE), archive
+    )
+    [visit] = run(web, archive, day=20, sources=one(PAGE))
+
+    assert visit.note.endswith("; the copy of 2027-01-19 08:00 is missing or damaged")
+
+
+def test_a_source_may_get_another_code(web: LocalWeb, archive: Archive) -> None:
+    run(web, archive, day=19, sources=SOURCES[1:])
+    renamed = [SOURCES[1].model_copy(update={"code": "party-one"})]
+
+    [visit] = run(web, archive, day=20, sources=renamed)
+
+    assert (visit.outcome, visit.status, visit.source) == ("unchanged", 304, "party-one")
+    assert len(list(archive.folder.glob("records/party-one/*.json"))) == 1
+
+
+@pytest.mark.parametrize(
+    "body",
+    [b"%PDF-1.7 the end is missing", b"<b>Warning</b>: no such file", b"%PDF-1.7 " + b"x" * 5000],
+)
+def test_a_pdf_that_looks_incomplete_is_pointed_out(
+    web: LocalWeb, archive: Archive, body: bytes
+) -> None:
+    web.page("party.example.org/first.pdf", body, **PDF)
+
+    [visit] = run(web, archive, sources=SOURCES[1:])
+
+    assert visit.outcome == "new"
+    assert visit.note == "does not look like a complete PDF: open it and check"
+
+
+def test_a_copy_of_unknown_length_is_pointed_out(web: LocalWeb, archive: Archive) -> None:
+    web.page("commission.example.org/programme", TEXT, content_length="", **HTML)
+
+    [visit] = run(web, archive, sources=one(PAGE))
+
+    assert visit.outcome == "new"
+    assert visit.note == "the server did not say how long it is: check that the end is there"
 
 
 def test_an_interrupted_run_keeps_what_it_has(web: LocalWeb, archive: Archive) -> None:

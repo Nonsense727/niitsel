@@ -4,6 +4,7 @@ One polite client for every source, which stops at a block instead of working ar
 of the earlier project hack-the-system-backend (docs/adr/0009).
 """
 
+import re
 import ssl
 import time
 from collections.abc import Callable, Generator, Mapping
@@ -11,6 +12,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from http.client import HTTPConnection, HTTPException, HTTPResponse, HTTPSConnection
 from ipaddress import ip_address
+from math import ceil
 from random import SystemRandom
 from socket import gaierror
 from urllib.parse import urldefrag, urljoin, urlsplit
@@ -41,7 +43,9 @@ KEPT_HEADERS = (
     "etag",
     "last-modified",
 )
+COMPRESSIONS = {"br", "compress", "deflate", "gzip", "x-compress", "x-gzip", "zstd"}
 PDF_START = b"%PDF-"
+DECIMAL_DELAY = re.compile(r"(?im)^(\s*crawl-delay\s*:\s*)(\d+\.\d+)")
 
 _random = SystemRandom()
 
@@ -61,6 +65,7 @@ class Answer:
     headers: dict[str, str] = field(default_factory=dict)
     type: str = ""
     body: bytes = b""
+    length_known: bool = True  # if not, nobody can tell a whole document from a cut one
 
 
 def connect(scheme: str, host: str, port: int | None) -> HTTPConnection:
@@ -93,9 +98,9 @@ class Fetcher:
         self._now = now
         self._sleep = sleep
         self._asked_at: dict[str, float] = {}
-        self._pause: dict[str, int] = {}
-        self._robots: dict[str, RobotFileParser] = {}
-        self._left_alone: dict[str, str] = {}
+        self._pause: dict[str, float] = {}
+        self._robots: dict[str, RobotFileParser | str] = {}  # the rules, or why there are none
+        self._busy: dict[str, int] = {}
 
     def fetch(self, address: str, last: Visit | None = None) -> Answer:
         """Ask for one document. `last` is the visit that our newest copy comes from."""
@@ -113,22 +118,23 @@ class Fetcher:
 
     def _check_robots(self, address: str) -> None:
         host = _host(address)
-        if reason := self._left_alone.get(host):
-            raise FailedError(reason)
+        if status := self._busy.get(host):
+            raise FailedError(f"not asked, because the server was busy before (HTTP {status})")
         root = urljoin(address, "/robots.txt")
         if root not in self._robots:
             try:
                 self._robots[root] = self._read_robots(root)
             except (FailedError, RefusedError) as error:
                 # RFC 9309: without an answer, assume that everything is forbidden.
-                self._left_alone[host] = f"robots.txt: {error}"
-                raise FailedError(self._left_alone[host]) from error
+                self._robots[root] = f"not asked, robots.txt: {error}"
         rules = self._robots[root]
+        if isinstance(rules, str):
+            raise FailedError(rules)
         if not rules.can_fetch(ROBOT, address):
             raise RefusedError(f"robots.txt of {urlsplit(address).hostname} does not allow it")
-        pause = int(rules.crawl_delay(ROBOT) or 0)
+        pause = _wanted_pause(rules)
         if pause > LONGEST_PAUSE:
-            raise RefusedError(f"robots.txt asks for {pause} seconds between two requests")
+            raise RefusedError(f"robots.txt asks for {pause:g} seconds between two requests")
         self._pause[host] = max(pause, self._pause.get(host, 0))
 
     def _read_robots(self, address: str) -> RobotFileParser:
@@ -140,9 +146,13 @@ class Fetcher:
                     address = _follow(address, target)
                     continue
                 if response.status == 200:
-                    text = _read(response, MAX_ROBOTS_BYTES, self._now)
-                    rules.parse(text.decode("utf-8-sig", "replace").splitlines())
-                elif 400 <= response.status < 500 and response.status not in BUSY:
+                    _check_compression(response)
+                    body = _read(response, MAX_ROBOTS_BYTES, self._now)
+                    text = body.decode("utf-8-sig", "replace")
+                    # The standard library knows only whole seconds.
+                    text = DECIMAL_DELAY.sub(lambda m: f"{m[1]}{ceil(float(m[2]))}", text)
+                    rules.parse(text.splitlines())
+                elif 400 <= response.status < 500:
                     rules.parse([])  # there is no such file, so there are no rules
                 else:
                     raise FailedError(f"HTTP {response.status}")
@@ -171,8 +181,11 @@ class Fetcher:
             connection.request("GET", path, headers={**headers, **(conditions or {})})
             with connection.getresponse() as response:
                 if response.status in BUSY:
-                    self._left_alone[host] = f"HTTP {response.status}, the server is busy"
-                    raise FailedError(self._left_alone[host])
+                    self._busy[host] = response.status
+                    raise FailedError(f"HTTP {response.status}, the server is busy")
+                if response.headers.defects:
+                    # Python drops every header after a broken line, also how the body is packed.
+                    raise FailedError("the answer has broken headers")
                 yield response
         except (OSError, HTTPException, ValueError) as error:
             raise FailedError(_in_words(error)) from error
@@ -192,6 +205,12 @@ class Fetcher:
 def _host(address: str) -> str:
     """www.example.org and example.org are one machine, and so are http and https."""
     return (urlsplit(address).hostname or "").removeprefix("www.")
+
+
+def _wanted_pause(rules: RobotFileParser) -> float:
+    rate = rules.request_rate(ROBOT)
+    per_request = rate.seconds / rate.requests if rate and rate.requests else 0
+    return max(per_request, int(rules.crawl_delay(ROBOT) or 0))
 
 
 def _follow(address: str, target: str) -> str:
@@ -223,9 +242,8 @@ def _read_answer(address: str, response: HTTPResponse, now: Callable[[], float])
         raise RefusedError(f"HTTP {status}, the server does not let us in")
     if status != 200:
         raise FailedError(f"HTTP {status}")
-    encoding = response.headers.get("content-encoding", "identity")
-    if encoding != "identity":
-        raise RefusedError(f"comes only as {encoding}, and those are not the bytes of the document")
+    _check_compression(response)
+    length_known = response.length is not None or response.chunked
     kind = response.headers.get("content-type", "").split(";")[0].strip().lower()
     start = response.read(len(PDF_START))
     if start == PDF_START:  # often sent under another type
@@ -235,7 +253,14 @@ def _read_answer(address: str, response: HTTPResponse, now: Callable[[], float])
     body = _read(response, MAX_BYTES, now, start)
     if not body:
         raise FailedError("the answer is empty")
-    return Answer(address, status, headers, kind, body)
+    return Answer(address, status, headers, kind, body, length_known)
+
+
+def _check_compression(response: HTTPResponse) -> None:
+    """We ask for the plain document. Other labels, such as `utf-8` or `none`, mean no harm."""
+    label = response.headers.get("content-encoding", "")
+    if COMPRESSIONS & {part.strip().lower() for part in label.split(",")}:
+        raise RefusedError(f"comes only as {label}, and those are not the bytes of the document")
 
 
 def _read(

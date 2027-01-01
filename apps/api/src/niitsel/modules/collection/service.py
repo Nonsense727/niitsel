@@ -14,6 +14,7 @@ from niitsel.modules.collection.polite import (
     MISSING,
     PAUSE,
     USER_AGENT,
+    Answer,
     FailedError,
     Fetcher,
     RefusedError,
@@ -24,7 +25,6 @@ from niitsel.modules.collection.schemas import Outcome, Source, Visit
 LOCAL_TIME = ZoneInfo("Asia/Ulaanbaatar")
 OUTCOMES: tuple[Outcome, ...] = ("new", "changed", "unchanged", "gone", "refused", "failed")
 FEW_LETTERS = 200
-EMPTY_SHELL = "almost no text, probably built in the browser: save this page by hand"
 
 
 def _utc_now() -> datetime:
@@ -59,11 +59,14 @@ def _visit(
     try:
         answer = fetcher.fetch(address, known)
     except RefusedError as error:
-        return visit(visited_at=now(), outcome="refused", note=f"{error}; {_newest_copy(last)}")
+        note = f"{error}; {_newest_copy(last, archive)}"
+        return visit(visited_at=now(), outcome="refused", note=note)
     except FailedError as error:
-        return visit(visited_at=now(), outcome="failed", note=f"{error}; {_newest_copy(last)}")
+        note = f"{error}; {_newest_copy(last, archive)}"
+        return visit(visited_at=now(), outcome="failed", note=note)
     if known and answer.status == 304:
         update = {
+            "source": source.code,
             "visited_at": now(),
             "outcome": "unchanged",
             "status": 304,
@@ -78,13 +81,13 @@ def _visit(
         headers=answer.headers,
     )
     if answer.status in MISSING:
-        note = f"HTTP {answer.status}; {_newest_copy(last)}"
+        note = f"HTTP {answer.status}; {_newest_copy(last, archive)}"
         return visit(outcome="gone" if last else "failed", note=note)
     sha256, file = archive.keep(answer.body, answer.type)
     outcome = "new" if last is None else "unchanged" if last.sha256 == sha256 else "changed"
     return visit(
         outcome=outcome,
-        note=EMPTY_SHELL if _is_empty_shell(answer.type, answer.body) else "",
+        note=_doubt(answer),
         type=answer.type,
         size=len(answer.body),
         sha256=sha256,
@@ -92,10 +95,25 @@ def _visit(
     )
 
 
-def _newest_copy(last: Visit | None) -> str:
+def _newest_copy(last: Visit | None, archive: Archive) -> str:
     if last is None:
         return "no copy"
-    return f"newest copy {last.visited_at.astimezone(LOCAL_TIME):%Y-%m-%d %H:%M}"
+    time = f"{last.visited_at.astimezone(LOCAL_TIME):%Y-%m-%d %H:%M}"
+    if archive.holds(last):
+        return f"newest copy {time}"
+    return f"the copy of {time} is missing or damaged"
+
+
+def _doubt(answer: Answer) -> str:
+    """Why a person should open this copy, if there is a reason."""
+    if answer.type == "application/pdf":
+        if b"%PDF-" not in answer.body[:1024] or b"%%EOF" not in answer.body[-1024:]:
+            return "does not look like a complete PDF: open it and check"
+    elif "html" in answer.type and _count_letters(answer.body) < FEW_LETTERS:
+        return "almost no text, probably built in the browser: save this page by hand"
+    if not answer.length_known:
+        return "the server did not say how long it is: check that the end is there"
+    return ""
 
 
 class _Letters(HTMLParser):
@@ -119,16 +137,14 @@ class _Letters(HTMLParser):
             self.count += sum(map(str.isalpha, data))
 
 
-def _is_empty_shell(kind: str, body: bytes) -> bool:
-    if "html" not in kind:
-        return False
+def _count_letters(body: bytes) -> int:
     try:
         text = body.decode()
     except UnicodeDecodeError:
         text = body.decode("latin-1")  # wrong letters, but the right number of them
     letters = _Letters()
     letters.feed(text)
-    return letters.count < FEW_LETTERS
+    return letters.count
 
 
 def report(visits: Sequence[Visit]) -> str:
@@ -157,7 +173,7 @@ def plan(sources: Sequence[Source], archive: Archive) -> str:
     lines = ["Nothing is sent. A run would ask for:", ""]
     for source in sources:
         lines.append(f"{source.code}: {source.name} ({source.publisher})")
-        lines += [f"  {a}  {_newest_copy(newest.get(a))}" for a in source.addresses]
+        lines += [f"  {a}  {_newest_copy(newest.get(a), archive)}" for a in source.addresses]
     addresses = [address for source in sources for address in source.addresses]
     hosts = {urlsplit(address).hostname for address in addresses}
     minutes = ceil(len(addresses) * sum(PAUSE) / 2 / 60)

@@ -1,5 +1,6 @@
 """Collected documents and the names of real people never enter this public repository."""
 
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -15,6 +16,8 @@ def test_the_example_list_names_nobody_real() -> None:
     hosts = [urlsplit(address).hostname for source in sources for address in source.addresses]
     assert all(host and host.endswith(".example.org") for host in hosts), hosts
     assert {source.publisher for source in sources} == {"official", "party", "candidate"}
+    invented = re.compile(r"Жишээ сонгуулийн байгууллага|Жишээ нам \d|Нэр дэвшигч [А-Я]")
+    assert all(invented.fullmatch(source.name) for source in sources), sources
 
 
 def test_the_archive_lies_outside_the_repository() -> None:

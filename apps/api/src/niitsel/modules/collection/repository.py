@@ -10,6 +10,7 @@ from pathlib import Path
 import yaml
 from pydantic import ValidationError
 from pydantic_core import ErrorDetails
+from yaml.constructor import ConstructorError
 
 from niitsel.modules.collection.schemas import DOCUMENT_TYPES, Source, SourceList, Visit
 
@@ -18,14 +19,30 @@ class ArchiveError(Exception):
     """Something that only a person can put right: the list, the folder or a second run."""
 
 
+class _Loader(yaml.SafeLoader):
+    """Refuses a repeated key. YAML keeps the last one, so a forgotten dash would drop a source."""
+
+    def construct_mapping(self, node: yaml.MappingNode, deep: bool = False) -> dict:
+        names = set()
+        for key, _ in node.value:
+            name = str(key.value)
+            if name in names:
+                problem = f"{name} is written twice, perhaps a dash is missing"
+                raise ConstructorError(None, None, problem, key.start_mark)
+            names.add(name)
+        return super().construct_mapping(node, deep)
+
+
 def load_sources(path: Path) -> list[Source]:
     if not path.is_file():
         raise ArchiveError(
             f"{path} is missing: copy data/sources.example.yaml there and fill it in"
         )
     try:
-        content = yaml.safe_load(path.read_text(encoding="utf-8"))
+        content = yaml.load(path.read_text(encoding="utf-8"), Loader=_Loader)  # noqa: S506
         return SourceList.model_validate(content).sources
+    except UnicodeDecodeError as error:
+        raise ArchiveError(f"{path} is not saved as UTF-8 text") from error
     except yaml.YAMLError as error:
         raise ArchiveError(f"{path} cannot be read: {error}") from error
     except ValidationError as error:

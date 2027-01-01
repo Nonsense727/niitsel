@@ -90,6 +90,31 @@ def test_a_mistake_in_the_list_is_named(
         load_sources(write(tmp_path, LIST.replace(before, after)))
 
 
+@pytest.mark.parametrize(
+    ("before", "after", "key"),
+    [
+        ("  - code: party-1", "    code: party-1", "code"),  # a forgotten dash
+        ("  - code: party-1", "sources:\n  - code: party-1", "sources"),
+        ("    name: Example party", "    addresses: []\n    name: Example party", "addresses"),
+    ],
+)
+def test_no_source_disappears_when_a_key_is_repeated(
+    tmp_path: Path, before: str, after: str, key: str
+) -> None:
+    with pytest.raises(ArchiveError, match=f"{key} is written twice") as error:
+        load_sources(write(tmp_path, LIST.replace(before, after)))
+
+    assert "line" in str(error.value)
+
+
+def test_a_list_in_another_encoding_is_named(tmp_path: Path) -> None:
+    path = tmp_path / "sources.yaml"
+    path.write_bytes(LIST.encode("cp1251") + "ж".encode("cp1251"))
+
+    with pytest.raises(ArchiveError, match="UTF-8"):
+        load_sources(path)
+
+
 def test_a_missing_list_says_where_it_belongs(tmp_path: Path) -> None:
     with pytest.raises(ArchiveError, match=r"sources\.example\.yaml"):
         load_sources(tmp_path / "sources.yaml")

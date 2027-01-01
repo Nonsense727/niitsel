@@ -47,6 +47,7 @@ class LocalWeb:
     requests: list[Request] = field(default_factory=list)
     connections: list[str] = field(default_factory=list)
     missing_hosts: set[str] = field(default_factory=set)
+    seconds_to_answer: float = 0
 
     def page(
         self, address: str, body: bytes | str = b"", status: int = 200, /, **headers: str
@@ -84,6 +85,7 @@ def local_web(tls: SSLContext | None = None) -> Generator[LocalWeb]:
             address = self.headers["Host"] + self.path
             headers = {name.lower(): value for name, value in self.headers.items()}
             web.requests.append(Request(address, headers, web.clock.now()))
+            web.clock.sleep(web.seconds_to_answer)
             page = web.pages.get(address, Page(b"not here", 404, {}))
             etag = page.headers.get("etag")
             known = etag is not None and headers.get("if-none-match") == etag

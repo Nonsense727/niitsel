@@ -1,6 +1,8 @@
 """How the archiver behaves towards a web server."""
 
+import gzip
 import re
+import socket
 import ssl
 import subprocess
 from collections.abc import Iterator
@@ -9,6 +11,8 @@ from http.client import BadStatusLine, HTTPConnection, HTTPResponse
 from itertools import pairwise
 from pathlib import Path
 from typing import cast
+from unittest.mock import Mock
+from urllib.parse import quote, unquote
 
 import pytest
 
@@ -134,9 +138,32 @@ def test_without_an_answer_about_robots_txt_the_host_is_left_alone(
     web.page("example.org/", "page", **HTML)
     fetcher = web.fetcher()
 
-    for _ in range(2):
-        with pytest.raises(FailedError, match=rf"robots\.txt: HTTP {status}"):
-            fetcher.fetch("https://example.org/")
+    with pytest.raises(FailedError, match=rf"^not asked, robots\.txt: HTTP {status}"):
+        fetcher.fetch("https://example.org/")
+    with pytest.raises(FailedError, match=r"^not asked"):
+        fetcher.fetch("https://example.org/")
+
+    assert web.asked == ["example.org/robots.txt"]
+
+
+def test_trouble_with_one_spelling_of_a_host_does_not_block_the_other(web: LocalWeb) -> None:
+    web.missing_hosts.add("www.example.org")
+    web.page("example.org/", "page", **HTML)
+    fetcher = web.fetcher()
+
+    with pytest.raises(FailedError, match="host not found"):
+        fetcher.fetch("https://www.example.org/")
+
+    assert fetcher.fetch("https://example.org/").status == 200
+
+
+def test_a_compressed_robots_txt_is_no_permission(web: LocalWeb) -> None:
+    rules = gzip.compress(b"User-agent: *\nDisallow: /")
+    web.page("example.org/robots.txt", rules, content_encoding="gzip")
+    web.page("example.org/", "page", **HTML)
+
+    with pytest.raises(FailedError, match=r"robots\.txt: comes only as gzip"):
+        web.fetcher().fetch("https://example.org/")
 
     assert web.asked == ["example.org/robots.txt"]
 
@@ -182,15 +209,44 @@ def test_another_host_does_not_wait(web: LocalWeb) -> None:
     assert pauses(web)[1] == 0
 
 
-def test_a_longer_pause_in_robots_txt_counts(web: LocalWeb) -> None:
-    web.robots("example.org", "User-agent: *\nCrawl-delay: 20")
+def test_the_pause_starts_when_the_answer_is_complete(web: LocalWeb) -> None:
+    web.seconds_to_answer = 30
+    web.page("example.org/", "page", **HTML)
+
+    web.fetcher().fetch("https://example.org/")
+
+    assert all(32 <= pause <= 35 for pause in pauses(web)), pauses(web)
+
+
+@pytest.mark.parametrize(
+    ("rule", "seconds"),
+    [
+        ("Crawl-delay: 20", 20),
+        ("Crawl-delay: 20.0", 20),
+        ("crawl-delay : 7.5", 8),
+        ("Request-rate: 1/30", 30),
+        ("Request-rate: 2/30", 15),
+        ("Crawl-delay: 20\nRequest-rate: 1/30", 30),
+    ],
+)
+def test_a_longer_pause_in_robots_txt_counts(web: LocalWeb, rule: str, seconds: int) -> None:
+    web.robots("example.org", f"User-agent: *\n{rule}")
     web.page("example.org/", "page", **HTML)
     fetcher = web.fetcher()
 
     fetcher.fetch("https://example.org/")
     fetcher.fetch("https://example.org/")
 
-    assert pauses(web) == [20, 20]
+    assert pauses(web) == [seconds, seconds]
+
+
+def test_a_rule_that_makes_no_sense_changes_nothing(web: LocalWeb) -> None:
+    web.robots("example.org", "User-agent: *\nRequest-rate: 0/30\nCrawl-delay: soon")
+    web.page("example.org/", "page", **HTML)
+
+    web.fetcher().fetch("https://example.org/")
+
+    assert 2 <= pauses(web)[0] <= 5
 
 
 def test_a_pause_of_hours_is_left_to_a_person(web: LocalWeb) -> None:
@@ -206,8 +262,10 @@ def test_a_busy_host_is_left_alone_for_the_rest_of_the_run(web: LocalWeb, status
     web.page("example.org/b", "b", **HTML)
     fetcher = web.fetcher()
 
-    for address in ("https://example.org/a", "https://example.org/b", "https://www.example.org/"):
-        with pytest.raises(FailedError, match=f"HTTP {status}"):
+    with pytest.raises(FailedError, match=f"^HTTP {status}"):
+        fetcher.fetch("https://example.org/a")
+    for address in ("https://example.org/b", "https://www.example.org/"):
+        with pytest.raises(FailedError, match=f"^not asked.*HTTP {status}"):
             fetcher.fetch(address)
 
     assert web.asked == ["example.org/robots.txt", "example.org/a"]
@@ -216,13 +274,24 @@ def test_a_busy_host_is_left_alone_for_the_rest_of_the_run(web: LocalWeb, status
 # redirects
 
 
-def test_a_redirect_is_followed_and_its_end_is_named(web: LocalWeb) -> None:
-    web.page("example.org/", "", 302, location="https://new.example.org/home#top")
+@pytest.mark.parametrize("status", [301, 302, 303, 307, 308])
+def test_a_redirect_is_followed_and_its_end_is_named(web: LocalWeb, status: int) -> None:
+    web.page("example.org/", "", status, location="https://new.example.org/home#top")
     web.page("new.example.org/home", "home", **HTML)
 
     answer = web.fetcher().fetch("https://example.org/")
 
     assert (answer.body, answer.final_address) == (b"home", "https://new.example.org/home")
+
+
+def test_a_redirect_may_be_written_in_cyrillic(web: LocalWeb) -> None:
+    on_the_wire = "/хөтөлбөр".encode().decode("latin-1")
+    web.page("example.org/", "", 302, location=on_the_wire)
+    web.page(f"example.org{quote('/хөтөлбөр')}", "page", **HTML)
+
+    answer = web.fetcher().fetch("https://example.org/")
+
+    assert unquote(answer.final_address) == "https://example.org/хөтөлбөр"
 
 
 def test_the_end_of_a_redirect_has_its_own_robots_txt(web: LocalWeb) -> None:
@@ -312,6 +381,13 @@ def test_a_compressed_answer_is_refused_because_its_bytes_are_not_the_document(
     assert web.requests[-1].headers["accept-encoding"] == "identity"
 
 
+@pytest.mark.parametrize("label", ["identity", "Identity", "none", "utf-8"])
+def test_a_label_that_is_no_compression_does_not_matter(web: LocalWeb, label: str) -> None:
+    web.page("example.org/", "page", content_encoding=label, **HTML)
+
+    assert web.fetcher().fetch("https://example.org/").body == b"page"
+
+
 @pytest.mark.parametrize("status", [401, 403, 451])
 def test_a_closed_door_stays_closed(web: LocalWeb, status: int) -> None:
     web.page("example.org/", "no", status, **HTML)
@@ -328,6 +404,38 @@ def test_half_a_document_is_not_a_document(web: LocalWeb) -> None:
 
     with pytest.raises(FailedError, match="4990 bytes are missing"):
         web.fetcher().fetch("https://example.org/first.pdf")
+
+
+def test_an_answer_in_pieces_is_put_together(web: LocalWeb) -> None:
+    pieces = b"7\r\n%PDF-1.\r\n9\r\n7 program\r\n0\r\n\r\n"
+    web.page("example.org/", pieces, content_length="", transfer_encoding="chunked", **PDF)
+
+    answer = web.fetcher().fetch("https://example.org/")
+
+    assert (answer.body, answer.length_known) == (b"%PDF-1.7 program", True)
+
+
+def test_a_missing_last_piece_is_noticed(web: LocalWeb) -> None:
+    pieces = b"7\r\n%PDF-1.\r\n9\r\n7 prog"
+    web.page("example.org/", pieces, content_length="", transfer_encoding="chunked", **PDF)
+
+    with pytest.raises(FailedError, match="IncompleteRead"):
+        web.fetcher().fetch("https://example.org/")
+
+
+def test_broken_headers_are_not_guessed_at(web: LocalWeb) -> None:
+    """Python drops every header after a broken line, and with it how the body is packed."""
+    headers = {"x-powered-by ": "PHP", "transfer-encoding": "chunked", "content-length": ""}
+    web.page("example.org/", b"4\r\npage\r\n0\r\n\r\n", **HTML, **headers)
+
+    with pytest.raises(FailedError, match="broken headers"):
+        web.fetcher().fetch("https://example.org/")
+
+
+def test_a_length_that_was_not_given_is_admitted(web: LocalWeb) -> None:
+    web.page("example.org/", "page", content_length="", **HTML)
+
+    assert not web.fetcher().fetch("https://example.org/").length_known
 
 
 def test_an_empty_answer_is_not_a_document(web: LocalWeb) -> None:
@@ -405,9 +513,31 @@ def test_a_server_that_only_drips_is_left() -> None:
         _read(cast("HTTPResponse", Drip()), MAX_BYTES, clock.now)
 
 
-def test_this_machine_and_its_network_are_out_of_reach(web: LocalWeb) -> None:
+@pytest.mark.parametrize(
+    "peer", ["127.0.0.1", "10.0.0.5", "192.168.1.1", "169.254.169.254", "::1", "fd00::1"]
+)
+def test_this_machine_and_its_network_are_out_of_reach(
+    peer: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    line = Mock(**{"getpeername.return_value": (peer, 80)})
+    monkeypatch.setattr(socket, "create_connection", lambda *_: line)
+
     with pytest.raises(RefusedError, match="not a public address"):
-        connect("http", "127.0.0.1", web.port)
+        connect("http", "example.org", None)
+
+    line.sendall.assert_not_called()
+    line.close.assert_called_once()
+
+
+@pytest.mark.parametrize("scheme", ["http", "https"])
+def test_no_connection_waits_forever(scheme: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    opened = Mock(side_effect=ConnectionRefusedError)
+    monkeypatch.setattr(socket, "create_connection", opened)
+
+    with pytest.raises(ConnectionRefusedError):
+        connect(scheme, "example.org", None)
+
+    assert opened.call_args.args[1] == 30
 
 
 # a page we already have

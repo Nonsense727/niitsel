@@ -21,9 +21,11 @@ Before a pull request: `make check`, and `make e2e` when a page changed. On 8 GB
 | new, changed | a copy was stored | open the file once: is the text really there? |
 | unchanged | the same as last time | nothing |
 | gone | the page was taken down, our copy stays | nothing |
-| failed | no network, a broken server, a mistyped address, or the whole site is gone | correct it or run again later |
+| failed | no network, a broken server, a mistyped address, or the whole site is gone | correct it or run again later. If it fails twice, or its certificate is not valid, save it by hand |
 | refused | robots.txt or the server says no, or it is not a document | save it by hand, never work around it |
 | almost no text | the page is built in the browser, so the copy is empty | save it by hand |
+| open it and check, check that the end is there | the copy may be cut off | open the file. If it is not whole, run again or save it by hand |
+| a copy is missing or damaged | a file in the archive was deleted or changed | take it from the second copy of step 6 |
 
 6. Copy the whole folder to a second place, for example an external disk.
 

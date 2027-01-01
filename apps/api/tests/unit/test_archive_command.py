@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from typer.testing import CliRunner, Result
@@ -9,6 +10,9 @@ from typer.testing import CliRunner, Result
 from local_web import LocalWeb, local_web
 from niitsel.cli import cli
 from niitsel.core.config import get_settings
+from niitsel.modules.collection.repository import Archive
+from niitsel.modules.collection.schemas import Visit
+from niitsel.modules.collection.service import collect
 
 LIST = """
 sources:
@@ -57,6 +61,32 @@ def test_a_run_shows_progress_and_ends_with_the_report(folder: Path, web: LocalW
     assert "1 addresses: 1 new," in result.stdout
     assert len(web.requests) == 2
     assert len(list(folder.glob("files/*/*.pdf"))) == 1
+
+
+def test_a_second_run_at_the_same_time_asks_nobody(folder: Path, web: LocalWeb) -> None:
+    with Archive(folder).locked():
+        result = command()
+
+    assert result.exit_code == 1
+    assert "another run" in result.stderr
+    assert web.requests == []
+
+
+def test_a_run_that_is_stopped_still_reports(
+    folder: Path, web: LocalWeb, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def stopped(*arguments: Any) -> Iterator[Visit]:
+        yield from collect(*arguments)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("niitsel.cli.collect", stopped)
+
+    result = command()
+
+    assert result.exit_code == 130
+    assert "1 addresses: 1 new," in result.stdout
+    assert len(web.requests) == 2
+    assert len(list(folder.glob("records/*/*.json"))) == 1
 
 
 @pytest.mark.usefixtures("web")
